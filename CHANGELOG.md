@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-07-25
+
+### Added
+
+- 扩展 `memes.list` / `memes.search` LLM 工具，与推荐工具一并可供闲聊调用。
+
 ## [0.2.0] - 2026-07-25
 
 ### Added

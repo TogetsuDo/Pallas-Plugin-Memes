@@ -37,7 +37,7 @@ __plugin_meta__ = PluginMetadata(
     supported_adapters={"~onebot.v11"},
     extra={
         "help_tag": "fun",
-        "version": "0.2.0",
+        "version": "0.2.1",
         "menu_template": PLUGIN_MENU_TEMPLATE,
         "command_permissions": command_perm_list(
             command_perm_row(f"{PLUGIN_ID}.list", "牛牛表情列表", "everyone"),
@@ -54,6 +54,26 @@ __plugin_meta__ = PluginMetadata(
             command_limit_row(f"{PLUGIN_ID}.make", 3),
         ),
         "llm_tools": [
+            llm_command_tool_row(
+                name="memes.list",
+                command_id=f"{PLUGIN_ID}.list",
+                description="查看可用表情模板列表。",
+                parameters={"type": "object", "properties": {}},
+                command_template="牛牛表情列表",
+            ),
+            llm_command_tool_row(
+                name="memes.search",
+                command_id=f"{PLUGIN_ID}.search",
+                description="按关键词搜索表情模板。",
+                parameters={
+                    "type": "object",
+                    "properties": {
+                        "keyword": {"type": "string", "description": "搜索词"},
+                    },
+                    "required": ["keyword"],
+                },
+                command_template="牛牛表情搜索 {keyword}",
+            ),
             llm_command_tool_row(
                 name="memes.recommend",
                 command_id=f"{PLUGIN_ID}.recommend",
