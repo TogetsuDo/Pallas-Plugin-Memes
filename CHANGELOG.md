@@ -1,21 +1,8 @@
 # 更新日志
 
-## 0.1.1
-
-- `metadata.extra.help_tag`：帮助图分组为「娱乐」(fun)。
-
 本文件记录牛牛表情 memes 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
 ## [Unreleased]
-
-### Added
-
-- 通用 WebUI：`ui_widget: provider_gateway` 主线/备线面板（meme 用 unified 线路列表）。
-- AI 推荐支持主/备 Provider 顺序尝试。
-
-### Changed
-
-- `meme_ai_provider_id` / `meme_ai_model` 迁移进 `meme_ai_gateways`（旧键仍可读）。
 
 ## [0.2.0] - 2026-07-25
 
@@ -23,7 +10,12 @@
 
 - `牛牛表情推荐`：检索 Top-K 后沿用 LLM Provider 选型；材料够则直接出图，不够则提示缺口。
 - 聊天侧 `memes.recommend` 工具与简短 knowledge，便于 @牛牛 触发同一流水线。
-- 插件配置「AI 推荐」：启用开关、沿用 Provider、模型、Top-K、超时。
+- 插件配置「AI 推荐」：启用开关、主备线路（`meme_ai_gateways`）、Top-K、超时。
+- WebUI：`ui_widget: provider_gateway`（unified）主线/备线面板；AI 推荐按顺序 failover。
+
+### Changed
+
+- `meme_ai_provider_id` / `meme_ai_model` 迁移进 `meme_ai_gateways`（旧键仍可读）。
 
 ## [0.1.4] - 2026-07-25
 
@@ -55,6 +47,10 @@
 - 补全 `command_limits`，控制台「命令冷却」可配置；制作改为框架 `cd_sec`，去掉插件页 `meme_cooldown_seconds`。
 - `__init__` 显式导入 `config`，确保热载配置登记。
 
+### Added
+
+- `metadata.extra.help_tag`：帮助图分组为「娱乐」(fun)。
+
 ## [0.1.0] - 2026-07-25
 
 ### Added
@@ -67,7 +63,8 @@
 - 配置项：`meme_enabled`、`meme_api_base_url`、`meme_api_timeout`、`meme_cooldown_seconds`、`meme_params_mismatch`（silent / hint）。
 - 单元测试：`test_meme_client`、`test_resolve`、`test_handlers_parse`。
 
-[Unreleased]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.1.1...v0.2.0
 [0.1.4]: https://github.com/TogetsuDo/pallas-plugin-memes/releases/tag/v0.1.4
 [0.1.3]: https://github.com/TogetsuDo/pallas-plugin-memes/releases/tag/v0.1.3
 [0.1.2]: https://github.com/TogetsuDo/pallas-plugin-memes/releases/tag/v0.1.2

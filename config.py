@@ -4,7 +4,14 @@ from typing import Any, Literal, Self
 
 from pydantic import BaseModel, Field, model_validator
 
-from pallas.api.config import field_help, install_hot_reload_config, ui_provider_gateway
+from pallas.api.config import field_help, install_hot_reload_config
+
+try:
+    from pallas.api.config import ui_provider_gateway
+except ImportError:  # 旧版 Bot 尚无该 helper 时仍可加载插件
+
+    def ui_provider_gateway(**_kwargs: Any) -> dict[str, Any]:
+        return {}
 
 
 def _ui(label: str, *, group: str | None = None) -> dict[str, Any]:
