@@ -1,5 +1,9 @@
 # 更新日志
 
+## 0.1.1
+
+- `metadata.extra.help_tag`：帮助图分组为「娱乐」(fun)。
+
 本文件记录牛牛表情 memes 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
 ## [Unreleased]

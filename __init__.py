@@ -27,7 +27,8 @@ __plugin_meta__ = PluginMetadata(
     homepage=PLUGIN_HOMEPAGE,
     supported_adapters={"~onebot.v11"},
     extra={
-        "version": "0.1.0",
+        "help_tag": "fun",
+        "version": "0.1.1",
         "menu_template": PLUGIN_MENU_TEMPLATE,
         "command_permissions": command_perm_list(
             command_perm_row(f"{PLUGIN_ID}.list", "牛牛表情列表", "everyone"),
