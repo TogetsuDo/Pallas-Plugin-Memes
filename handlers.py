@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import time
-
 import httpx
 from nonebot import logger
 from nonebot.adapters.onebot.v11 import Message, MessageSegment
@@ -17,12 +15,22 @@ try:
     from .config import get_config
     from .handlers_format import (
         format_info_text,
-        format_keys_list,
-        format_search_result,
+        format_infos_list_text,
+        format_search_labels,
+        infos_by_key,
+        labels_for_keys,
         split_image_sources,
         strip_avatar_tokens,
     )
+    from .list_render import render_infos_catalog
     from .meme_client import MemeClient, MemeClientError
+    from .recommend import (
+        format_candidate_fallback,
+        format_missing_materials,
+        plan_can_make,
+        plan_recommend,
+    )
+    from .replies import format_params_mismatch
     from .resolve import (
         avatar_url,
         collect_image_sources,
@@ -34,12 +42,22 @@ except ImportError:  # pragma: no cover - flat pytest via conftest sys.path
     import replies
     from handlers_format import (
         format_info_text,
-        format_keys_list,
-        format_search_result,
+        format_infos_list_text,
+        format_search_labels,
+        infos_by_key,
+        labels_for_keys,
         split_image_sources,
         strip_avatar_tokens,
     )
+    from list_render import render_infos_catalog
     from meme_client import MemeClient, MemeClientError
+    from recommend import (
+        format_candidate_fallback,
+        format_missing_materials,
+        plan_can_make,
+        plan_recommend,
+    )
+    from replies import format_params_mismatch
     from resolve import (
         avatar_url,
         collect_image_sources,
@@ -51,31 +69,13 @@ except ImportError:  # pragma: no cover - flat pytest via conftest sys.path
     from config import get_config
 
 list_cmd = message_command(
-    "memes.list", "牛牛表情列表", aliases=("表情包制作",), cd_sec=5
+    "memes.list", "牛牛表情列表", aliases=("表情包制作",), cd_sec=5, priority=5
 )
-search_cmd = message_command("memes.search", "牛牛表情搜索", cd_sec=3)
-info_cmd = message_command("memes.info", "牛牛表情详情", cd_sec=3)
-make_cmd = message_command("memes.make", "牛牛表情", cd_sec=0)
-
-_make_last_at: dict[str, float] = {}
-
-
-def make_cooldown_key(context: PluginHandlerContext) -> str:
-    group_id = context.group_id or 0
-    return f"{group_id}:{context.user_id}"
-
-
-def check_make_cooldown(context: PluginHandlerContext) -> bool:
-    cd_sec = int(get_config().meme_cooldown_seconds)
-    if cd_sec <= 0:
-        return True
-    key = make_cooldown_key(context)
-    now = time.monotonic()
-    last = _make_last_at.get(key, 0.0)
-    if now - last < cd_sec:
-        return False
-    _make_last_at[key] = now
-    return True
+search_cmd = message_command("memes.search", "牛牛表情搜索", cd_sec=3, priority=5)
+info_cmd = message_command("memes.info", "牛牛表情详情", cd_sec=3, priority=5)
+recommend_cmd = message_command("memes.recommend", "牛牛表情推荐", cd_sec=5, priority=5)
+# 短前缀，优先级低于列表/搜索/详情/推荐，避免抢更长口令
+make_cmd = message_command("memes.make", "牛牛表情", cd_sec=3, priority=10)
 
 
 def require_client() -> MemeClient | str:
@@ -100,20 +100,42 @@ async def finish_backend_error(context: PluginHandlerContext, action: str, err: 
     await context.finish(replies.BACKEND_ERROR)
 
 
+async def collect_make_materials(
+    context: PluginHandlerContext,
+    texts: list[str],
+) -> tuple[list[str], list[bytes], list[str], int]:
+    sources, dropped_images = await collect_image_sources(context.event, context.bot)
+    out_texts = list(texts)
+    if "自己" in out_texts:
+        sender_avatar = avatar_url(context.event.user_id)
+        if not any(
+            isinstance(source, str) and source == sender_avatar for _name, source in sources
+        ):
+            sources.append((f"img{len(sources)}", sender_avatar))
+        out_texts = strip_avatar_tokens(out_texts)
+    image_urls, image_bytes = split_image_sources(sources)
+    return image_urls, image_bytes, out_texts, dropped_images
+
+
 async def handle_list(context: PluginHandlerContext) -> None:
     client_or_msg = require_client()
     if isinstance(client_or_msg, str):
         await context.finish(client_or_msg)
         return
     try:
-        keys = await client_or_msg.keys()
+        infos = await client_or_msg.infos()
     except MemeClientError as err:
         await finish_backend_error(context, "表情列表请求失败", err)
         return
     except httpx.HTTPError as err:
         await finish_backend_error(context, "表情列表 HTTP 错误", err)
         return
-    await context.finish(format_keys_list(keys))
+
+    image = render_infos_catalog(infos)
+    if image:
+        await context.finish(MessageSegment.image(image))
+        return
+    await context.finish(format_infos_list_text(infos))
 
 
 async def handle_search(context: PluginHandlerContext) -> None:
@@ -127,13 +149,15 @@ async def handle_search(context: PluginHandlerContext) -> None:
         return
     try:
         keys = await client_or_msg.search(query)
+        infos = await client_or_msg.infos() if keys else []
     except MemeClientError as err:
         await finish_backend_error(context, "表情搜索请求失败", err)
         return
     except httpx.HTTPError as err:
         await finish_backend_error(context, "表情搜索 HTTP 错误", err)
         return
-    await context.finish(format_search_result(keys))
+    labels = labels_for_keys(keys, infos_by_key(infos))
+    await context.finish(format_search_labels(labels, total=len(keys)))
 
 
 async def handle_info(context: PluginHandlerContext) -> None:
@@ -176,6 +200,73 @@ async def handle_info(context: PluginHandlerContext) -> None:
     await context.finish(message)
 
 
+async def handle_recommend(context: PluginHandlerContext) -> None:
+    query = command_remainder(context, "牛牛表情推荐")
+    if not query:
+        await context.finish(replies.USAGE_RECOMMEND)
+        return
+    client_or_msg = require_client()
+    if isinstance(client_or_msg, str):
+        await context.finish(client_or_msg)
+        return
+
+    cfg = get_config()
+    image_urls, image_bytes, user_texts, _dropped = await collect_make_materials(context, [])
+    # 意图里可能夹杂可用作文案的词；整句作为 intent，不提前拆 texts
+    n_images = len(image_urls) + len(image_bytes)
+
+    try:
+        plan = await plan_recommend(
+            client_or_msg,
+            query=query,
+            n_images=n_images,
+            user_texts=user_texts,
+            ai_enabled=bool(cfg.meme_ai_enabled),
+            gateways=list(cfg.meme_ai_gateways or []),
+            top_k=int(cfg.meme_ai_top_k),
+            ai_timeout=float(cfg.meme_ai_timeout),
+        )
+    except MemeClientError as err:
+        await finish_backend_error(context, "表情推荐失败", err)
+        return
+    except httpx.HTTPError as err:
+        await finish_backend_error(context, "表情推荐 HTTP 错误", err)
+        return
+
+    if plan.fallback_list:
+        await context.finish(format_candidate_fallback(plan.candidates))
+        return
+    if not plan.key or not isinstance(plan.info, dict):
+        await context.finish(plan.reason or replies.RECOMMEND_NO_MATCH)
+        return
+
+    if not plan_can_make(plan, n_images=n_images):
+        await context.finish(
+            format_missing_materials(
+                plan.info,
+                n_images=n_images,
+                n_texts=len(plan.texts),
+                reason=plan.reason,
+            )
+        )
+        return
+
+    try:
+        result = await client_or_msg.make(
+            plan.key,
+            image_urls=image_urls or None,
+            image_bytes=image_bytes or None,
+            texts=plan.texts,
+        )
+    except MemeClientError as err:
+        await finish_backend_error(context, "表情推荐制作失败", err)
+        return
+    except httpx.HTTPError as err:
+        await finish_backend_error(context, "表情推荐制作 HTTP 错误", err)
+        return
+    await context.finish(MessageSegment.image(result))
+
+
 async def handle_make(context: PluginHandlerContext) -> None:
     keyword, texts = split_make_args(command_remainder(context, "牛牛表情"))
     if not keyword:
@@ -184,9 +275,6 @@ async def handle_make(context: PluginHandlerContext) -> None:
     client_or_msg = require_client()
     if isinstance(client_or_msg, str):
         await context.finish(client_or_msg)
-        return
-    if not check_make_cooldown(context):
-        await context.finish(replies.COOLDOWN)
         return
     try:
         key = await resolve_template_key(client_or_msg, keyword)
@@ -209,16 +297,7 @@ async def handle_make(context: PluginHandlerContext) -> None:
         await finish_backend_error(context, "表情制作 HTTP 错误", err)
         return
 
-    sources, dropped_images = await collect_image_sources(context.event, context.bot)
-    if "自己" in texts:
-        sender_avatar = avatar_url(context.event.user_id)
-        if not any(
-            isinstance(source, str) and source == sender_avatar for _name, source in sources
-        ):
-            sources.append((f"img{len(sources)}", sender_avatar))
-        texts = strip_avatar_tokens(texts)
-
-    image_urls, image_bytes = split_image_sources(sources)
+    image_urls, image_bytes, texts, dropped_images = await collect_make_materials(context, texts)
     params = info.get("params") or {}
     min_images = int(params.get("min_images", 0))
     n_images = len(image_urls) + len(image_bytes)
@@ -226,7 +305,7 @@ async def handle_make(context: PluginHandlerContext) -> None:
         force_hint = dropped_images > 0 and min_images > 0 and n_images == 0
         if get_config().meme_params_mismatch == "silent" and not force_hint:
             return
-        await context.finish(replies.PARAMS_MISMATCH)
+        await context.finish(format_params_mismatch(params))
         return
 
     try:
@@ -248,4 +327,5 @@ async def handle_make(context: PluginHandlerContext) -> None:
 bind_alias_handlers(list_cmd, handle_list)
 bind_alias_handlers(search_cmd, handle_search)
 bind_alias_handlers(info_cmd, handle_info)
+bind_alias_handlers(recommend_cmd, handle_recommend)
 bind_alias_handlers(make_cmd, handle_make)

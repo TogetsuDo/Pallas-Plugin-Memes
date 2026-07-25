@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from typing import Any
+
 LIST_LIMIT = 30
 SEARCH_LIMIT = 40
 UNLIMITED_COUNT = 999
+KEYWORDS_PER_ROW = 8
 
 
 def format_count(value: int) -> str | int:
@@ -11,13 +14,72 @@ def format_count(value: int) -> str | int:
     return value
 
 
+def primary_keyword(info: dict[str, Any] | None, *, fallback_key: str = "") -> str:
+    if info:
+        keywords = info.get("keywords") or []
+        if keywords:
+            return str(keywords[0])
+        key = info.get("key")
+        if key:
+            return str(key)
+    return fallback_key or "?"
+
+
+def keyword_label(info: dict[str, Any] | None, *, fallback_key: str = "", max_keywords: int = 3) -> str:
+    if not info:
+        return fallback_key or "?"
+    keywords = [str(item) for item in (info.get("keywords") or []) if item]
+    if not keywords:
+        return str(info.get("key") or fallback_key or "?")
+    return " / ".join(keywords[:max_keywords])
+
+
+def infos_by_key(infos: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for info in infos:
+        key = info.get("key")
+        if isinstance(key, str) and key:
+            out[key] = info
+    return out
+
+
+def labels_for_keys(
+    keys: list[str],
+    by_key: dict[str, dict[str, Any]],
+    *,
+    max_keywords: int = 2,
+) -> list[str]:
+    return [
+        keyword_label(by_key.get(key), fallback_key=key, max_keywords=max_keywords) for key in keys
+    ]
+
+
+def format_keyword_lines(labels: list[str], *, per_row: int = KEYWORDS_PER_ROW) -> str:
+    if not labels:
+        return "（无）"
+    rows: list[str] = []
+    for index in range(0, len(labels), per_row):
+        rows.append("、".join(labels[index : index + per_row]))
+    return "\n".join(rows)
+
+
 def format_keys_list(keys: list[str], *, limit: int = LIST_LIMIT) -> str:
+    """兼容旧调用：仅有 key 列表时的纯文本。"""
     total = len(keys)
     shown = keys[:limit]
     body = "、".join(shown) if shown else "（无）"
     if total > limit:
         return f"{body}\n共 {total} 个，请用「牛牛表情搜索」查找更多。"
     return f"{body}\n共 {total} 个。"
+
+
+def format_infos_list_text(infos: list[dict[str, Any]]) -> str:
+    labels = [primary_keyword(info) for info in infos]
+    body = format_keyword_lines(labels)
+    return (
+        f"{body}\n共 {len(infos)} 个。"
+        "发送「牛牛表情 <关键词>」制作；「牛牛表情搜索 <词>」查找。"
+    )
 
 
 def format_search_result(keys: list[str], *, limit: int = SEARCH_LIMIT) -> str:
@@ -27,6 +89,16 @@ def format_search_result(keys: list[str], *, limit: int = SEARCH_LIMIT) -> str:
     text = "、".join(shown)
     if len(keys) > limit:
         text += f"\n（仅显示前 {limit} 个，共 {len(keys)} 个）"
+    return text
+
+
+def format_search_labels(labels: list[str], *, total: int, limit: int = SEARCH_LIMIT) -> str:
+    if not labels:
+        return "未找到匹配模板。"
+    shown = labels[:limit]
+    text = format_keyword_lines(shown)
+    if total > limit:
+        text += f"\n（仅显示前 {limit} 个，共 {total} 个）"
     return text
 
 

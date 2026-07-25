@@ -8,6 +8,53 @@
 
 ## [Unreleased]
 
+### Added
+
+- 通用 WebUI：`ui_widget: provider_gateway` 主线/备线面板（meme 用 unified 线路列表）。
+- AI 推荐支持主/备 Provider 顺序尝试。
+
+### Changed
+
+- `meme_ai_provider_id` / `meme_ai_model` 迁移进 `meme_ai_gateways`（旧键仍可读）。
+
+## [0.2.0] - 2026-07-25
+
+### Added
+
+- `牛牛表情推荐`：检索 Top-K 后沿用 LLM Provider 选型；材料够则直接出图，不够则提示缺口。
+- 聊天侧 `memes.recommend` 工具与简短 knowledge，便于 @牛牛 触发同一流水线。
+- 插件配置「AI 推荐」：启用开关、沿用 Provider、模型、Top-K、超时。
+
+## [0.1.4] - 2026-07-25
+
+### Changed
+
+- 表情列表改为自绘 PIL 多列目录图，不再依赖 help markdown 渲染。
+
+## [0.1.3] - 2026-07-25
+
+### Changed
+
+- 参数不符默认改为 `hint`，并提示所需图片/文字数量。
+- 制作口令优先级低于列表/搜索/详情，减少抢更长口令。
+
+## [0.1.2] - 2026-07-25
+
+### Fixed
+
+- 制作时由 Bot 下载外链再 `data` 上传，避免 meme-generator-rs 容器缺 CA 拉 QQ 头像失败。
+
+### Changed
+
+- 列表/搜索展示中文关键词；列表优先用 help 的 markdown 成图，失败回退纯文本。
+
+## [0.1.1] - 2026-07-25
+
+### Fixed
+
+- 补全 `command_limits`，控制台「命令冷却」可配置；制作改为框架 `cd_sec`，去掉插件页 `meme_cooldown_seconds`。
+- `__init__` 显式导入 `config`，确保热载配置登记。
+
 ## [0.1.0] - 2026-07-25
 
 ### Added
@@ -20,5 +67,9 @@
 - 配置项：`meme_enabled`、`meme_api_base_url`、`meme_api_timeout`、`meme_cooldown_seconds`、`meme_params_mismatch`（silent / hint）。
 - 单元测试：`test_meme_client`、`test_resolve`、`test_handlers_parse`。
 
-[Unreleased]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/TogetsuDo/pallas-plugin-memes/releases/tag/v0.1.4
+[0.1.3]: https://github.com/TogetsuDo/pallas-plugin-memes/releases/tag/v0.1.3
+[0.1.2]: https://github.com/TogetsuDo/pallas-plugin-memes/releases/tag/v0.1.2
+[0.1.1]: https://github.com/TogetsuDo/pallas-plugin-memes/releases/tag/v0.1.1
 [0.1.0]: https://github.com/TogetsuDo/pallas-plugin-memes/releases/tag/v0.1.0

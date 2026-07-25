@@ -2,11 +2,17 @@ from __future__ import annotations
 
 from handlers_format import (
     format_info_text,
+    format_infos_list_text,
     format_keys_list,
+    format_search_labels,
     format_search_result,
+    infos_by_key,
+    labels_for_keys,
+    primary_keyword,
     split_image_sources,
     strip_avatar_tokens,
 )
+from list_render import list_entries, render_catalog_image
 
 
 def test_format_keys_list_truncates_with_hint():
@@ -24,8 +30,56 @@ def test_format_keys_list_short_list():
     assert text == "petpet、kiss\n共 2 个。"
 
 
+def test_format_infos_list_text_uses_primary_keywords():
+    infos = [
+        {"key": "petpet", "keywords": ["摸", "摸摸"]},
+        {"key": "kiss", "keywords": ["亲"]},
+    ]
+    text = format_infos_list_text(infos)
+    assert "摸" in text
+    assert "亲" in text
+    assert "petpet" not in text
+    assert "共 2 个" in text
+    assert "牛牛表情" in text
+
+
+def test_list_entries_sorted_with_image_flag():
+    infos = [
+        {"key": "kiss", "keywords": ["亲"], "params": {"min_images": 2}},
+        {"key": "petpet", "keywords": ["摸"], "params": {"min_images": 1}},
+        {"key": "5000choyen", "keywords": ["5000兆"], "params": {"min_images": 0}},
+    ]
+    entries = list_entries(infos)
+    assert entries[0][0] == "5000兆"
+    assert entries[0][1] is False
+    assert ("摸", True) in entries
+    assert ("亲", True) in entries
+
+
+def test_render_catalog_image_returns_png():
+    data = render_catalog_image([("摸", True), ("亲", True), ("5000兆", False)])
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_labels_for_keys():
+    by_key = infos_by_key(
+        [
+            {"key": "petpet", "keywords": ["摸", "摸摸"]},
+            {"key": "kiss", "keywords": ["亲", "亲亲"]},
+        ]
+    )
+    assert labels_for_keys(["petpet", "unknown"], by_key) == ["摸 / 摸摸", "unknown"]
+    assert primary_keyword(by_key["kiss"]) == "亲"
+
+
 def test_format_search_result_empty():
     assert format_search_result([]) == "未找到匹配模板。"
+
+
+def test_format_search_labels():
+    text = format_search_labels(["摸 / 摸摸", "亲"], total=2)
+    assert "摸 / 摸摸" in text
+    assert "亲" in text
 
 
 def test_format_search_result_limits():

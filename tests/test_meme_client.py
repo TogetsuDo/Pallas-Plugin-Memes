@@ -120,10 +120,14 @@ async def test_make_flow_upload_make_download(monkeypatch: pytest.MonkeyPatch):
     download_resp.status_code = 200
     download_resp.content = b"GIF89a-result"
 
+    remote_resp = MagicMock()
+    remote_resp.status_code = 200
+    remote_resp.content = b"\x89PNG-remote"
+
     async def handle_post(url: str, *, json=None, **kwargs):
         if url == f"{BASE}/image/upload":
-            assert json["type"] == "url"
-            assert json["url"] == "https://example.com/a.png"
+            assert json["type"] == "data"
+            assert json["data"]
             return upload_resp
         if url == f"{BASE}/memes/petpet":
             body = json
@@ -134,6 +138,8 @@ async def test_make_flow_upload_make_download(monkeypatch: pytest.MonkeyPatch):
         raise AssertionError(f"unexpected POST {url}")
 
     async def handle_get(url: str, **kwargs):
+        if url == "https://example.com/a.png":
+            return remote_resp
         assert url == f"{BASE}/image/out1"
         return download_resp
 

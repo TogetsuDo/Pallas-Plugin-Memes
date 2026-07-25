@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+import types
 from pathlib import Path
 
 import nonebot
@@ -18,20 +19,12 @@ except ValueError:
 
 
 def ensure_memes_package() -> None:
-    if PKG_NAME in sys.modules:
+    """注册包名与路径；不执行 __init__（避免测试环境未装 pallas 时失败）。"""
+    if PKG_NAME in sys.modules and getattr(sys.modules[PKG_NAME], "__path__", None):
         return
-    spec = importlib.util.spec_from_file_location(
-        PKG_NAME,
-        PLUGIN_ROOT / "__init__.py",
-        submodule_search_locations=[str(PLUGIN_ROOT)],
-    )
-    if spec is None or spec.loader is None:
-        raise ImportError("cannot load memes plugin package")
-    module = importlib.util.module_from_spec(spec)
+    module = types.ModuleType(PKG_NAME)
+    module.__path__ = [str(PLUGIN_ROOT)]  # type: ignore[attr-defined]
     sys.modules[PKG_NAME] = module
-    spec.loader.exec_module(module)
-    # pytest 在 rootdir=Bots 时可能把 __init__.py 当成顶层模块名 __init__
-    sys.modules["__init__"] = module
 
 
 def load_plugin_module(name: str) -> None:
@@ -53,5 +46,13 @@ def load_plugin_module(name: str) -> None:
 
 ensure_memes_package()
 
-for _name in ("meme_client", "replies", "handlers_format", "resolve", "config"):
+for _name in (
+    "meme_client",
+    "replies",
+    "handlers_format",
+    "resolve",
+    "recommend_ai",
+    "recommend",
+    "list_render",
+):
     load_plugin_module(_name)

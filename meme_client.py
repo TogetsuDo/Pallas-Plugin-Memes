@@ -32,6 +32,12 @@ class MemeClient:
             raise MemeClientError("keys 响应格式无效")
         return [str(item) for item in data]
 
+    async def infos(self) -> list[dict[str, Any]]:
+        data = await self.request_json("GET", "/meme/infos")
+        if not isinstance(data, list):
+            raise MemeClientError("infos 响应格式无效")
+        return [item for item in data if isinstance(item, dict)]
+
     async def search(self, query: str) -> list[str]:
         data = await self.request_json(
             "GET",
@@ -56,13 +62,18 @@ class MemeClient:
             raise MemeClientError(f"请求失败: HTTP {resp.status_code}")
         return resp.text.strip()
 
+    async def download_bytes(self, url: str) -> bytes:
+        """由 Bot 侧拉取外链图片。meme-generator-rs 容器常缺 CA，不能可靠拉 HTTPS。"""
+        async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=True) as client:
+            resp = await client.get(url)
+        if resp.status_code >= 400:
+            raise MemeClientError(f"下载图片失败: HTTP {resp.status_code}")
+        if not resp.content:
+            raise MemeClientError("下载图片失败: 空内容")
+        return resp.content
+
     async def upload_url(self, url: str) -> str:
-        data = await self.request_json(
-            "POST",
-            "/image/upload",
-            json={"type": "url", "url": url},
-        )
-        return self.extract_image_id(data)
+        return await self.upload_bytes(await self.download_bytes(url))
 
     async def upload_bytes(self, data: bytes) -> str:
         payload = {

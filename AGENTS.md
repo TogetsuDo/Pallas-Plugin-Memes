@@ -17,9 +17,12 @@ memes/
 ├── config.py            # 插件配置
 ├── meme_client.py       # meme-generator-rs HTTP 客户端
 ├── resolve.py           # 关键词与素材解析
-├── handlers.py          # 列表 / 搜索 / 详情 / 制作
+├── handlers.py          # 列表 / 搜索 / 详情 / 推荐 / 制作
 ├── handlers_format.py   # 列表/搜索/详情文本格式化
+├── recommend.py         # 推荐流水线（候选 → AI → 直出/提示）
+├── recommend_ai.py      # 沿用 LLM Provider 的 chat 选型
 ├── replies.py           # 短文案常量
+├── list_render.py       # 表情列表 PIL 成图
 ├── README.md            # 商店详情页展示
 ├── CHANGELOG.md         # 更新日志（商店「更新日志」分栏展示）
 ├── community-index.entry.json  # 社区索引条目
