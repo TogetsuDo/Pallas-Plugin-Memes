@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-07-26
+
+### Fixed
+
+- `memes.search` / `memes.list` 改为 deferred，避免「做个…表情」被模型误调成只搜模板不出图。
+
 ## [0.2.3] - 2026-07-26
 
 ### Fixed

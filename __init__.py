@@ -37,7 +37,7 @@ __plugin_meta__ = PluginMetadata(
     supported_adapters={"~onebot.v11"},
     extra={
         "help_tag": "fun",
-        "version": "0.2.3",
+        "version": "0.2.4",
         "menu_template": PLUGIN_MENU_TEMPLATE,
         "command_permissions": command_perm_list(
             command_perm_row(f"{PLUGIN_ID}.list", "牛牛表情列表", "everyone"),
@@ -57,15 +57,20 @@ __plugin_meta__ = PluginMetadata(
             llm_command_tool_row(
                 name="memes.list",
                 command_id=f"{PLUGIN_ID}.list",
-                description="查看可用表情模板列表。",
+                description="查看可用表情模板列表。只列名称，不制作图片。",
                 parameters={"type": "object", "properties": {}},
                 command_template="牛牛表情列表",
                 hints=["表情列表", "有哪些表情", "表情模板"],
+                visibility="deferred",
             ),
             llm_command_tool_row(
                 name="memes.search",
                 command_id=f"{PLUGIN_ID}.search",
-                description="按关键词搜索表情模板。",
+                description=(
+                    "仅按关键词查找模板名称，不会出图。"
+                    "只在用户明确要「搜索/查找有哪些模板」时使用；"
+                    "用户要做表情、来个摸/滚等时不要用本工具。"
+                ),
                 parameters={
                     "type": "object",
                     "properties": {
@@ -74,27 +79,37 @@ __plugin_meta__ = PluginMetadata(
                     "required": ["keyword"],
                 },
                 command_template="牛牛表情搜索 {keyword}",
-                hints=["表情搜索", "搜表情", "找表情"],
+                hints=["表情搜索", "搜表情", "找表情", "有没有这个表情"],
+                visibility="deferred",
             ),
             llm_command_tool_row(
                 name="memes.recommend",
                 command_id=f"{PLUGIN_ID}.recommend",
                 description=(
-                    "按用户意图推荐或制作表情包。用户想做表情、meme、恶搞图、"
-                    "把某人做成表情时使用；材料够会直接出图。"
+                    "按用户意图推荐并制作表情包，材料够会直接出图。"
+                    "用户说做个…表情、来个摸/滚、把某人做成表情、meme、恶搞图时必须用本工具，不要改用搜索。"
                 ),
                 parameters={
                     "type": "object",
                     "properties": {
                         "intent": {
                             "type": "string",
-                            "description": "用户想要的表情意图或关键词，尽量保留原话",
+                            "description": "表情意图或关键词（如摸、滚），不要把「自己」写进此字段",
                         },
                     },
                     "required": ["intent"],
                 },
                 command_template="牛牛表情推荐 {intent}",
-                hints=["做表情", "表情包", "meme", "恶搞图", "来个表情"],
+                hints=[
+                    "做表情",
+                    "做个表情",
+                    "表情包",
+                    "meme",
+                    "恶搞图",
+                    "来个表情",
+                    "摸表情",
+                    "滚表情",
+                ],
             ),
         ],
         "knowledge_sources": [
