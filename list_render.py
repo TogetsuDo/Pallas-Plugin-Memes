@@ -93,7 +93,7 @@ def render_catalog_image(
     height = margin_top + rows * row_h + margin_bottom
 
     if hint is None:
-        hint = f"纯文字 · 共 {len(entries)} 个 · 用法：牛牛表情 <关键词>"
+        hint = f"纯文字 · 共 {len(entries)} 个 · 发送「牛牛表情 + 关键词」制作"
 
     image = Image.new("RGB", (width, height), (250, 248, 244))
     draw = ImageDraw.Draw(image)

@@ -192,6 +192,7 @@ async def handle_info(context: PluginHandlerContext) -> None:
     message = Message(format_info_text(key, info))
     try:
         preview = await client_or_msg.preview_bytes(key)
+        message += MessageSegment.text(f"\n{replies.INFO_PREVIEW_LABEL}\n")
         message += MessageSegment.image(preview)
     except MemeClientError as err:
         logger.warning("表情预览失败 key={}: {}", key, err)
@@ -305,7 +306,9 @@ async def handle_make(context: PluginHandlerContext) -> None:
         force_hint = dropped_images > 0 and min_images > 0 and n_images == 0
         if get_config().meme_params_mismatch == "silent" and not force_hint:
             return
-        await context.finish(format_params_mismatch(params))
+        await context.finish(
+            format_params_mismatch(params, n_images=n_images, n_texts=len(texts))
+        )
         return
 
     try:

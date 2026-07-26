@@ -108,4 +108,4 @@ def test_format_missing_materials():
         reason="双人击剑",
     )
     assert "击剑" in text
-    assert "再补 1 张图" in text
+    assert "图片数量不符，应为 2，实际传入 1" in text

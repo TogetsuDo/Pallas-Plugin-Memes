@@ -4,11 +4,11 @@
 
 <h1 align="center">牛牛表情 memes</h1>
 
-<p align="center">对接 meme-generator-rs，用口令搜索、制作与 AI 推荐表情包。</p>
+<p align="center">对接 meme-generator-rs，制作各种沙雕表情包。</p>
 
 <p align="center">
   <img alt="社区插件" src="https://img.shields.io/badge/%E7%A4%BE%E5%8C%BA%E6%8F%92%E4%BB%B6-4B5563">
-  <img alt="版本" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v0.2.0-2563EB">
+  <img alt="版本" src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-v0.2.5-2563EB">
   <img alt="Pallas" src="https://img.shields.io/badge/Pallas-%3E%3D4.0-2563EB">
 </p>
 
@@ -79,11 +79,11 @@ curl http://127.0.0.1:2233/meme/version
 
 | 口令 | 说明 |
 | --- | --- |
-| `牛牛表情列表` / `表情包制作` | 查看可用表情（中文关键词多列目录图） |
-| `牛牛表情搜索 <词>` | 按关键词或标签搜索模板 |
-| `牛牛表情详情 <词>` | 查看参数说明，并尽量附预览图 |
-| `牛牛表情推荐 <意图>` | AI 选型；材料够则直接出图，不够则提示缺口 |
-| `牛牛表情 <关键词> [文字…]` | 制作表情；可附图、回复带图、@某人头像或文字「自己」 |
+| `牛牛表情列表` / `表情包制作` | 查看表情列表（中文关键词多列目录图） |
+| `牛牛表情搜索 + 关键词` | 查找相关表情 |
+| `牛牛表情详情 + 关键词` | 查看需要图片/文字数目，并尽量附预览 |
+| `牛牛表情推荐 + 意图` | AI 选型；材料够则直接出图，不够则提示差额 |
+| `牛牛表情 + 关键词 + 图片/文字` | 制作表情；可附图、回复带图、「自己」或 @某人取头像 |
 
 制作示例：
 

@@ -12,6 +12,7 @@ try:
         request_recommend_pick,
         resolve_ai_credentials_chain,
     )
+    from .replies import format_param_range
     from .resolve import count_params_ok
 except ImportError:  # pragma: no cover
     from handlers_format import infos_by_key, keyword_label
@@ -20,6 +21,7 @@ except ImportError:  # pragma: no cover
         request_recommend_pick,
         resolve_ai_credentials_chain,
     )
+    from replies import format_param_range
     from resolve import count_params_ok
 
 if TYPE_CHECKING:
@@ -76,7 +78,7 @@ def rank_candidate_keys(
 
 def format_candidate_fallback(candidates: list[dict[str, Any]], *, limit: int = 8) -> str:
     if not candidates:
-        return "未找到合适的表情模板，可换说法或用「牛牛表情搜索」。"
+        return "没有找到合适的表情！可换说法，或发送「牛牛表情搜索 + 关键词」查找。"
     lines: list[str] = []
     for brief in candidates[:limit]:
         key = str(brief.get("key") or "")
@@ -84,9 +86,12 @@ def format_candidate_fallback(candidates: list[dict[str, Any]], *, limit: int = 
         label = " / ".join(str(item) for item in kws[:3]) if kws else key
         need_img = int(brief.get("min_images", 0))
         need_txt = int(brief.get("min_texts", 0))
-        lines.append(f"· {label}（图≥{need_img} 字≥{need_txt}）")
-    body = "\n".join(lines)
-    return f"AI 暂不可用，相近模板：\n{body}\n可用「牛牛表情 <关键词>」制作，或「牛牛表情详情」查看。"
+        lines.append(f"{label}（需要图片 {need_img}，需要文字 {need_txt}）")
+    body = "\n".join(f"{i}. {line}" for i, line in enumerate(lines, start=1))
+    return (
+        f"AI 暂不可用，相近表情：\n{body}\n"
+        "发送「牛牛表情 + 关键词」制作，或「牛牛表情详情 + 关键词」查看参数。"
+    )
 
 
 def format_missing_materials(
@@ -98,21 +103,29 @@ def format_missing_materials(
 ) -> str:
     params = info.get("params") or {}
     min_images = int(params.get("min_images", 0))
+    max_images = int(params.get("max_images", 999))
     min_texts = int(params.get("min_texts", 0))
+    max_texts = int(params.get("max_texts", 999))
     label = keyword_label(info, fallback_key=str(info.get("key") or ""))
-    parts: list[str] = [f"推荐模板：{label}"]
+    header = f"推荐表情：{label}"
     if reason:
-        parts.append(f"（{reason}）")
-    need: list[str] = []
-    if n_images < min_images:
-        need.append(f"再补 {min_images - n_images} 张图（可附图、@ 或「自己」）")
-    if n_texts < min_texts:
-        need.append(f"再补 {min_texts - n_texts} 段文字")
-    if need:
-        parts.append("还差：" + "；".join(need))
+        header += f"（{reason}）"
+    lines: list[str] = [header]
+    if not (min_images <= n_images <= max_images):
+        lines.append(
+            f"图片数量不符，应为 {format_param_range(min_images, max_images)}，"
+            f"实际传入 {n_images}"
+        )
+    if not (min_texts <= n_texts <= max_texts):
+        lines.append(
+            f"文字数量不符，应为 {format_param_range(min_texts, max_texts)}，"
+            f"实际传入 {n_texts}"
+        )
+    if len(lines) == 1:
+        lines.append("材料已够，可直接发送「牛牛表情 + 关键词」制作。")
     else:
-        parts.append("材料似乎够了，可直接「牛牛表情」制作。")
-    return "".join(parts) if len(parts) == 1 else "\n".join(parts)
+        lines.append("附图、@某人 或「自己」会作为图片；文字请用空格分成多段。")
+    return "\n".join(lines)
 
 
 async def load_candidate_briefs(

@@ -8,12 +8,6 @@ UNLIMITED_COUNT = 999
 KEYWORDS_PER_ROW = 8
 
 
-def format_count(value: int) -> str | int:
-    if value >= UNLIMITED_COUNT:
-        return "不限"
-    return value
-
-
 def primary_keyword(info: dict[str, Any] | None, *, fallback_key: str = "") -> str:
     if info:
         keywords = info.get("keywords") or []
@@ -63,13 +57,26 @@ def format_keyword_lines(labels: list[str], *, per_row: int = KEYWORDS_PER_ROW) 
     return "\n".join(rows)
 
 
+def format_need_count(min_count: int, max_count: int) -> str:
+    if max_count >= UNLIMITED_COUNT:
+        return f"{min_count}+" if min_count else "不限"
+    if min_count == max_count:
+        return str(min_count)
+    return f"{min_count} ~ {max_count}"
+
+
+def format_quoted_join(items: list[Any]) -> str:
+    quoted = [f'"{item}"' for item in items if item is not None and str(item)]
+    return "、".join(quoted) if quoted else "（无）"
+
+
 def format_keys_list(keys: list[str], *, limit: int = LIST_LIMIT) -> str:
     """兼容旧调用：仅有 key 列表时的纯文本。"""
     total = len(keys)
     shown = keys[:limit]
     body = "、".join(shown) if shown else "（无）"
     if total > limit:
-        return f"{body}\n共 {total} 个，请用「牛牛表情搜索」查找更多。"
+        return f"{body}\n共 {total} 个，发送「牛牛表情搜索 + 关键词」查找更多。"
     return f"{body}\n共 {total} 个。"
 
 
@@ -77,14 +84,14 @@ def format_infos_list_text(infos: list[dict[str, Any]]) -> str:
     labels = [primary_keyword(info) for info in infos]
     body = format_keyword_lines(labels)
     return (
-        f"{body}\n共 {len(infos)} 个。"
-        "发送「牛牛表情 <关键词>」制作；「牛牛表情搜索 <词>」查找。"
+        f"{body}\n共 {len(infos)} 个。\n"
+        "发送「牛牛表情 + 关键词」制作；发送「牛牛表情搜索 + 关键词」查找。"
     )
 
 
 def format_search_result(keys: list[str], *, limit: int = SEARCH_LIMIT) -> str:
     if not keys:
-        return "未找到匹配模板。"
+        return "没有找到相关表情！"
     shown = keys[:limit]
     text = "、".join(shown)
     if len(keys) > limit:
@@ -94,7 +101,7 @@ def format_search_result(keys: list[str], *, limit: int = SEARCH_LIMIT) -> str:
 
 def format_search_labels(labels: list[str], *, total: int, limit: int = SEARCH_LIMIT) -> str:
     if not labels:
-        return "未找到匹配模板。"
+        return "没有找到相关表情！"
     shown = labels[:limit]
     text = format_keyword_lines(shown)
     if total > limit:
@@ -105,17 +112,24 @@ def format_search_labels(labels: list[str], *, total: int, limit: int = SEARCH_L
 def format_info_text(key: str, info: dict) -> str:
     params = info.get("params") or {}
     min_images = int(params.get("min_images", 0))
-    max_images = format_count(int(params.get("max_images", UNLIMITED_COUNT)))
+    max_images = int(params.get("max_images", UNLIMITED_COUNT))
     min_texts = int(params.get("min_texts", 0))
-    max_texts = format_count(int(params.get("max_texts", UNLIMITED_COUNT)))
+    max_texts = int(params.get("max_texts", UNLIMITED_COUNT))
     keywords = info.get("keywords") or []
-    kw_text = "、".join(str(item) for item in keywords) if keywords else "（无）"
-    return (
-        f"模板：{key}\n"
-        f"图片：{min_images}–{max_images}\n"
-        f"文字：{min_texts}–{max_texts}\n"
-        f"关键词：{kw_text}"
-    )
+    tags = info.get("tags") or []
+    default_texts = params.get("default_texts") or []
+
+    lines = [
+        f"表情名：{key}",
+        f"关键词：{format_quoted_join(list(keywords))}",
+    ]
+    if tags:
+        lines.append(f"标签：{format_quoted_join(list(tags))}")
+    lines.append(f"需要图片数目：{format_need_count(min_images, max_images)}")
+    lines.append(f"需要文字数目：{format_need_count(min_texts, max_texts)}")
+    if default_texts:
+        lines.append(f"默认文字：[{format_quoted_join(list(default_texts))}]")
+    return "\n".join(lines)
 
 
 def split_image_sources(

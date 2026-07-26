@@ -24,20 +24,20 @@ PLUGIN_ID = "memes"
 
 __plugin_meta__ = PluginMetadata(
     name="牛牛表情",
-    description="对接 meme-generator-rs，用口令搜索、制作与 AI 推荐表情包。",
+    description="对接 meme-generator-rs，制作各种沙雕表情包。",
     usage=join_usage(
-        usage_line("牛牛表情列表 / 表情包制作", "查看可用表情"),
-        usage_line("牛牛表情搜索 <词>", "按关键词搜索模板"),
-        usage_line("牛牛表情详情 <词>", "查看参数与预览"),
-        usage_line("牛牛表情推荐 <意图>", "AI 选型；材料够则直接出图"),
-        usage_line("牛牛表情 <关键词> …", "制作表情；可附文字、图片、@或自己"),
+        usage_line("牛牛表情列表 / 表情包制作", "查看表情列表"),
+        usage_line("牛牛表情搜索 + 关键词", "查找相关表情"),
+        usage_line("牛牛表情详情 + 关键词", "查看参数和预览"),
+        usage_line("牛牛表情推荐 + 意图", "AI 选型，材料够则直接出图"),
+        usage_line("牛牛表情 + 关键词 + 图片/文字", "制作表情；可用自己 / @某人取头像"),
     ),
     type="application",
     homepage=PLUGIN_HOMEPAGE,
     supported_adapters={"~onebot.v11"},
     extra={
         "help_tag": "fun",
-        "version": "0.2.4",
+        "version": "0.2.5",
         "menu_template": PLUGIN_MENU_TEMPLATE,
         "command_permissions": command_perm_list(
             command_perm_row(f"{PLUGIN_ID}.list", "牛牛表情列表", "everyone"),
@@ -121,8 +121,9 @@ __plugin_meta__ = PluginMetadata(
                     {
                         "title": "怎么做表情",
                         "content": (
-                            "发送「牛牛表情 <关键词>」并可附图、@ 或「自己」；"
-                            "不确定模板时用「牛牛表情推荐 <意图>」，材料够会直接出图。"
+                            "发送「牛牛表情 + 关键词 + 图片/文字」制作表情；"
+                            "可使用「自己」「@某人」获取头像作为图片，也可附图或回复带图。"
+                            "不确定用哪个时发送「牛牛表情推荐 + 意图」，材料够会直接出图。"
                         ),
                         "keywords": "表情,meme,做表情,表情包,牛牛表情",
                     },
@@ -145,44 +146,44 @@ __plugin_meta__ = PluginMetadata(
                 "trigger_scene": SCENE_BOTH,
                 "trigger_condition": "牛牛表情列表 / 表情包制作",
                 "command_permission": f"{PLUGIN_ID}.list",
-                "brief_des": "查看可用表情",
+                "brief_des": "查看表情列表",
                 "detail_des": "需在插件配置填写 meme-generator-rs 的 API 地址。",
             },
             {
                 "func": "表情搜索",
                 "trigger_method": "on_command",
                 "trigger_scene": SCENE_BOTH,
-                "trigger_condition": "牛牛表情搜索 <词>",
+                "trigger_condition": "牛牛表情搜索 + 关键词",
                 "command_permission": f"{PLUGIN_ID}.search",
-                "brief_des": "搜索模板",
+                "brief_des": "查找相关表情",
                 "detail_des": "按关键词或标签模糊搜索。",
             },
             {
                 "func": "表情详情",
                 "trigger_method": "on_command",
                 "trigger_scene": SCENE_BOTH,
-                "trigger_condition": "牛牛表情详情 <词>",
+                "trigger_condition": "牛牛表情详情 + 关键词",
                 "command_permission": f"{PLUGIN_ID}.info",
-                "brief_des": "参数说明与预览",
-                "detail_des": "显示所需图片/文字数量，并尽量附预览图。",
+                "brief_des": "查看参数和预览",
+                "detail_des": "显示需要图片/文字数目，并尽量附预览图。",
             },
             {
                 "func": "表情推荐",
                 "trigger_method": "on_command",
                 "trigger_scene": SCENE_BOTH,
-                "trigger_condition": "牛牛表情推荐 <意图>",
+                "trigger_condition": "牛牛表情推荐 + 意图",
                 "command_permission": f"{PLUGIN_ID}.recommend",
                 "brief_des": "AI 选型并尽量出图",
-                "detail_des": "沿用 AI Provider；材料不够时提示缺什么。",
+                "detail_des": "沿用 AI Provider；材料不够时提示图片/文字数量差额。",
             },
             {
                 "func": "制作表情",
                 "trigger_method": "on_command",
                 "trigger_scene": SCENE_BOTH,
-                "trigger_condition": "牛牛表情 <关键词> …",
+                "trigger_condition": "牛牛表情 + 关键词 + 图片/文字",
                 "command_permission": f"{PLUGIN_ID}.make",
-                "brief_des": "合成表情包",
-                "detail_des": "支持文字、发图、回复带图、@某人、自己取头像。",
+                "brief_des": "制作表情包",
+                "detail_des": "支持文字、发图、回复带图；「自己」「@某人」取头像作为图片。",
             },
         ],
         "reload_policy": "metadata",

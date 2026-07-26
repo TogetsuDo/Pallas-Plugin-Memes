@@ -73,7 +73,7 @@ def test_labels_for_keys():
 
 
 def test_format_search_result_empty():
-    assert format_search_result([]) == "未找到匹配模板。"
+    assert format_search_result([]) == "没有找到相关表情！"
 
 
 def test_format_search_labels():
@@ -96,14 +96,18 @@ def test_format_info_text():
             "max_images": 1,
             "min_texts": 0,
             "max_texts": 999,
+            "default_texts": ["你好"],
         },
         "keywords": ["摸", "摸摸"],
+        "tags": ["pet"],
     }
     text = format_info_text("petpet", info)
-    assert "模板：petpet" in text
-    assert "图片：1–1" in text
-    assert "文字：0–不限" in text
-    assert "摸、摸摸" in text
+    assert "表情名：petpet" in text
+    assert "需要图片数目：1" in text
+    assert "需要文字数目：不限" in text
+    assert '"摸"、"摸摸"' in text
+    assert '标签："pet"' in text
+    assert '默认文字：["你好"]' in text
 
 
 def test_split_image_sources():
