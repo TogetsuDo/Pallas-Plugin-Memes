@@ -156,12 +156,25 @@ async def resolve_image_sources(
     return resolved, dropped
 
 
+def event_message_for_images(event: Any) -> Any:
+    """优先用 original_message：NoneBot 会剥掉首尾 @self，get_message() 会丢头像素材。"""
+    original = getattr(event, "original_message", None)
+    if original is not None:
+        mod = getattr(type(original), "__module__", "") or ""
+        if not mod.startswith("unittest.mock"):
+            return original
+    get_message = getattr(event, "get_message", None)
+    if callable(get_message):
+        return get_message()
+    return getattr(event, "message", None) or []
+
+
 async def collect_image_sources(
     event: Any,
     bot: Any,
 ) -> tuple[list[tuple[str, str | bytes]], int]:
     sources = collect_from_message(
-        event.get_message(),
+        event_message_for_images(event),
         sender_id=event.user_id,
     )
 

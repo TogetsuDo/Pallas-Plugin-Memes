@@ -103,6 +103,7 @@ async def test_collect_image_sources_from_segments():
 
     event = MagicMock()
     event.user_id = 111
+    event.original_message = None
     event.get_message.return_value = Message([
         MessageSegment.image("https://example.com/a.png"),
         MessageSegment.at(222),
@@ -119,6 +120,35 @@ async def test_collect_image_sources_from_segments():
 
 
 @pytest.mark.asyncio
+async def test_collect_image_sources_keeps_stripped_at_self():
+    """NoneBot 会从 event.message 剥掉首尾 @self；素材须从 original_message 取。"""
+    try:
+        from nonebot.adapters.onebot.v11 import Message, MessageSegment
+    except ImportError:
+        pytest.skip("onebot.v11 adapter not available")
+
+    bot_qq = 3879348674
+    original = Message([
+        MessageSegment.text("牛牛表情 滚"),
+        MessageSegment.at(bot_qq),
+        MessageSegment.text(" "),
+    ])
+    stripped = Message([MessageSegment.text("牛牛表情 滚")])
+
+    event = MagicMock()
+    event.user_id = 111
+    event.self_id = bot_qq
+    event.original_message = original
+    event.get_message.return_value = stripped
+    event.reply = None
+
+    sources, dropped = await collect_image_sources(event, MagicMock())
+    assert dropped == 0
+    assert len(sources) == 1
+    assert sources[0][1] == avatar_url(bot_qq)
+
+
+@pytest.mark.asyncio
 async def test_collect_image_sources_from_reply():
     try:
         from nonebot.adapters.onebot.v11 import Message, MessageSegment
@@ -131,6 +161,7 @@ async def test_collect_image_sources_from_reply():
 
     event = MagicMock()
     event.user_id = 111
+    event.original_message = None
     event.get_message.return_value = Message([])
     event.reply = reply
 
@@ -223,6 +254,7 @@ async def test_collect_image_sources_resolves_opaque_file():
 
     event = MagicMock()
     event.user_id = 111
+    event.original_message = None
     event.get_message.return_value = Message([
         MessageSegment("image", {"file": "opaque-id", "url": ""}),
     ])

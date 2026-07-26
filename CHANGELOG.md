@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-07-26
+
+### Fixed
+
+- 制作时从 `original_message` 收集素材，避免 NoneBot 剥掉首尾 `@机器人` 后误报缺图。
+
+
 ## [0.2.2] - 2026-07-26
 
 - feat(llm_tools): 为口令工具补充口语 hints
