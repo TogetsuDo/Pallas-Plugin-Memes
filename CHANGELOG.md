@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-07-29
+
+### Fixed
+
+- 搜索 / 推荐 / 制作意图清洗「自己」与口令噪声，减少 LLM 误塞参数导致搜空或做不出图。
+- `memes.list` / `memes.search` 显式 `source_segments=none`，`memes.recommend` 显式 `media`。
+- AI Provider 不可用时推荐退化为 Top-1 直出，避免只甩「AI 暂不可用」列表。
+
 ## [0.2.5] - 2026-07-27
 
 ### Changed
@@ -93,7 +101,13 @@
 - 配置项：`meme_enabled`、`meme_api_base_url`、`meme_api_timeout`、`meme_cooldown_seconds`、`meme_params_mismatch`（silent / hint）。
 - 单元测试：`test_meme_client`、`test_resolve`、`test_handlers_parse`。
 
-[Unreleased]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.6...HEAD
+[0.2.6]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.5...v0.2.6
+[0.2.5]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.4...v0.2.5
+[0.2.4]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.3...v0.2.4
+[0.2.3]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.2...v0.2.3
+[0.2.2]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.1...v0.2.2
+[0.2.1]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.1.1...v0.2.0
 [0.1.4]: https://github.com/TogetsuDo/pallas-plugin-memes/releases/tag/v0.1.4
 [0.1.3]: https://github.com/TogetsuDo/pallas-plugin-memes/releases/tag/v0.1.3
