@@ -62,6 +62,7 @@ __plugin_meta__ = PluginMetadata(
                 command_template="牛牛表情列表",
                 hints=["表情列表", "有哪些表情", "表情模板"],
                 visibility="deferred",
+                source_segments="none",
             ),
             llm_command_tool_row(
                 name="memes.search",
@@ -70,17 +71,22 @@ __plugin_meta__ = PluginMetadata(
                     "仅按关键词查找模板名称，不会出图。"
                     "只在用户明确要「搜索/查找有哪些模板」时使用；"
                     "用户要做表情、来个摸/滚等时不要用本工具。"
+                    "keyword 只填模板相关词（如摸、滚、吃），不要带「自己」「牛牛」「表情」。"
                 ),
                 parameters={
                     "type": "object",
                     "properties": {
-                        "keyword": {"type": "string", "description": "搜索词"},
+                        "keyword": {
+                            "type": "string",
+                            "description": "搜索词（如摸、吃）；不要写「自己」或口令前缀",
+                        },
                     },
                     "required": ["keyword"],
                 },
                 command_template="牛牛表情搜索 {keyword}",
                 hints=["表情搜索", "搜表情", "找表情", "有没有这个表情"],
                 visibility="deferred",
+                source_segments="none",
             ),
             llm_command_tool_row(
                 name="memes.recommend",
@@ -88,13 +94,14 @@ __plugin_meta__ = PluginMetadata(
                 description=(
                     "按用户意图推荐并制作表情包，材料够会直接出图。"
                     "用户说做个…表情、来个摸/滚、把某人做成表情、meme、恶搞图时必须用本工具，不要改用搜索。"
+                    "intent 只写意图关键词（如吃、摸）；需要头像时由系统附带，不要把「自己」写进 intent。"
                 ),
                 parameters={
                     "type": "object",
                     "properties": {
                         "intent": {
                             "type": "string",
-                            "description": "表情意图或关键词（如摸、滚），不要把「自己」写进此字段",
+                            "description": "表情意图或关键词（如摸、滚、吃），不要写「自己」或口令前缀",
                         },
                     },
                     "required": ["intent"],
@@ -110,6 +117,7 @@ __plugin_meta__ = PluginMetadata(
                     "摸表情",
                     "滚表情",
                 ],
+                source_segments="media",
             ),
         ],
         "knowledge_sources": [

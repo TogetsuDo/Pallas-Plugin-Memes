@@ -19,6 +19,7 @@ try:
         format_search_labels,
         infos_by_key,
         labels_for_keys,
+        sanitize_intent_query,
         split_image_sources,
         strip_avatar_tokens,
     )
@@ -46,6 +47,7 @@ except ImportError:  # pragma: no cover - flat pytest via conftest sys.path
         format_search_labels,
         infos_by_key,
         labels_for_keys,
+        sanitize_intent_query,
         split_image_sources,
         strip_avatar_tokens,
     )
@@ -68,9 +70,7 @@ except ImportError:  # pragma: no cover - flat pytest via conftest sys.path
 
     from config import get_config
 
-list_cmd = message_command(
-    "memes.list", "牛牛表情列表", aliases=("表情包制作",), cd_sec=5, priority=5
-)
+list_cmd = message_command("memes.list", "牛牛表情列表", aliases=("表情包制作",), cd_sec=5, priority=5)
 search_cmd = message_command("memes.search", "牛牛表情搜索", cd_sec=3, priority=5)
 info_cmd = message_command("memes.info", "牛牛表情详情", cd_sec=3, priority=5)
 recommend_cmd = message_command("memes.recommend", "牛牛表情推荐", cd_sec=5, priority=5)
@@ -108,9 +108,7 @@ async def collect_make_materials(
     out_texts = list(texts)
     if "自己" in out_texts:
         sender_avatar = avatar_url(context.event.user_id)
-        if not any(
-            isinstance(source, str) and source == sender_avatar for _name, source in sources
-        ):
+        if not any(isinstance(source, str) and source == sender_avatar for _name, source in sources):
             sources.append((f"img{len(sources)}", sender_avatar))
         out_texts = strip_avatar_tokens(out_texts)
     image_urls, image_bytes = split_image_sources(sources)
@@ -139,7 +137,7 @@ async def handle_list(context: PluginHandlerContext) -> None:
 
 
 async def handle_search(context: PluginHandlerContext) -> None:
-    query = command_remainder(context, "牛牛表情搜索")
+    query = sanitize_intent_query(command_remainder(context, "牛牛表情搜索"))
     if not query:
         await context.finish(replies.USAGE_SEARCH)
         return
@@ -161,7 +159,7 @@ async def handle_search(context: PluginHandlerContext) -> None:
 
 
 async def handle_info(context: PluginHandlerContext) -> None:
-    query = command_remainder(context, "牛牛表情详情")
+    query = sanitize_intent_query(command_remainder(context, "牛牛表情详情"))
     if not query:
         await context.finish(replies.USAGE_INFO)
         return
@@ -202,7 +200,7 @@ async def handle_info(context: PluginHandlerContext) -> None:
 
 
 async def handle_recommend(context: PluginHandlerContext) -> None:
-    query = command_remainder(context, "牛牛表情推荐")
+    query = sanitize_intent_query(command_remainder(context, "牛牛表情推荐"))
     if not query:
         await context.finish(replies.USAGE_RECOMMEND)
         return
@@ -270,6 +268,7 @@ async def handle_recommend(context: PluginHandlerContext) -> None:
 
 async def handle_make(context: PluginHandlerContext) -> None:
     keyword, texts = split_make_args(command_remainder(context, "牛牛表情"))
+    keyword = sanitize_intent_query(keyword)
     if not keyword:
         await context.finish(replies.USAGE_MAKE)
         return
@@ -306,9 +305,7 @@ async def handle_make(context: PluginHandlerContext) -> None:
         force_hint = dropped_images > 0 and min_images > 0 and n_images == 0
         if get_config().meme_params_mismatch == "silent" and not force_hint:
             return
-        await context.finish(
-            format_params_mismatch(params, n_images=n_images, n_texts=len(texts))
-        )
+        await context.finish(format_params_mismatch(params, n_images=n_images, n_texts=len(texts)))
         return
 
     try:

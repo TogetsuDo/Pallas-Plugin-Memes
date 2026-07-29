@@ -88,10 +88,7 @@ def format_candidate_fallback(candidates: list[dict[str, Any]], *, limit: int = 
         need_txt = int(brief.get("min_texts", 0))
         lines.append(f"{label}（需要图片 {need_img}，需要文字 {need_txt}）")
     body = "\n".join(f"{i}. {line}" for i, line in enumerate(lines, start=1))
-    return (
-        f"AI 暂不可用，相近表情：\n{body}\n"
-        "发送「牛牛表情 + 关键词」制作，或「牛牛表情详情 + 关键词」查看参数。"
-    )
+    return f"AI 暂不可用，相近表情：\n{body}\n发送「牛牛表情 + 关键词」制作，或「牛牛表情详情 + 关键词」查看参数。"
 
 
 def format_missing_materials(
@@ -112,15 +109,9 @@ def format_missing_materials(
         header += f"（{reason}）"
     lines: list[str] = [header]
     if not (min_images <= n_images <= max_images):
-        lines.append(
-            f"图片数量不符，应为 {format_param_range(min_images, max_images)}，"
-            f"实际传入 {n_images}"
-        )
+        lines.append(f"图片数量不符，应为 {format_param_range(min_images, max_images)}，实际传入 {n_images}")
     if not (min_texts <= n_texts <= max_texts):
-        lines.append(
-            f"文字数量不符，应为 {format_param_range(min_texts, max_texts)}，"
-            f"实际传入 {n_texts}"
-        )
+        lines.append(f"文字数量不符，应为 {format_param_range(min_texts, max_texts)}，实际传入 {n_texts}")
     if len(lines) == 1:
         lines.append("材料已够，可直接发送「牛牛表情 + 关键词」制作。")
     else:
@@ -164,18 +155,25 @@ async def plan_recommend(
             fallback_list=False,
         )
 
+    async def top1_plan(*, used_ai: bool) -> RecommendPlan:
+        first = candidates[0]
+        key = str(first.get("key") or "")
+        info = await client.info(key) if key else None
+        return RecommendPlan(
+            key=key,
+            info=info if isinstance(info, dict) else None,
+            texts=list(user_texts),
+            reason="",
+            candidates=candidates,
+            used_ai=used_ai,
+            fallback_list=False,
+        )
+
     if ai_enabled:
         chain = resolve_ai_credentials_chain(gateways)
         if not chain:
-            return RecommendPlan(
-                key="",
-                info=None,
-                texts=[],
-                reason="",
-                candidates=candidates,
-                used_ai=False,
-                fallback_list=True,
-            )
+            # Provider 不可用时退化为 Top-1，避免只甩「AI 暂不可用」列表
+            return await top1_plan(used_ai=False)
         pick = None
         for creds in chain:
             pick = await request_recommend_pick(
@@ -189,28 +187,9 @@ async def plan_recommend(
             if pick is not None:
                 break
         if pick is None:
-            return RecommendPlan(
-                key="",
-                info=None,
-                texts=[],
-                reason="",
-                candidates=candidates,
-                used_ai=False,
-                fallback_list=True,
-            )
+            return await top1_plan(used_ai=False)
     else:
-        first = candidates[0]
-        key = str(first.get("key") or "")
-        info = await client.info(key) if key else None
-        return RecommendPlan(
-            key=key,
-            info=info if isinstance(info, dict) else None,
-            texts=list(user_texts),
-            reason="",
-            candidates=candidates,
-            used_ai=False,
-            fallback_list=False,
-        )
+        return await top1_plan(used_ai=False)
 
     if not pick.key:
         return RecommendPlan(

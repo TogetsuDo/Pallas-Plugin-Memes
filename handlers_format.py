@@ -43,9 +43,7 @@ def labels_for_keys(
     *,
     max_keywords: int = 2,
 ) -> list[str]:
-    return [
-        keyword_label(by_key.get(key), fallback_key=key, max_keywords=max_keywords) for key in keys
-    ]
+    return [keyword_label(by_key.get(key), fallback_key=key, max_keywords=max_keywords) for key in keys]
 
 
 def format_keyword_lines(labels: list[str], *, per_row: int = KEYWORDS_PER_ROW) -> str:
@@ -83,10 +81,7 @@ def format_keys_list(keys: list[str], *, limit: int = LIST_LIMIT) -> str:
 def format_infos_list_text(infos: list[dict[str, Any]]) -> str:
     labels = [primary_keyword(info) for info in infos]
     body = format_keyword_lines(labels)
-    return (
-        f"{body}\n共 {len(infos)} 个。\n"
-        "发送「牛牛表情 + 关键词」制作；发送「牛牛表情搜索 + 关键词」查找。"
-    )
+    return f"{body}\n共 {len(infos)} 个。\n发送「牛牛表情 + 关键词」制作；发送「牛牛表情搜索 + 关键词」查找。"
 
 
 def format_search_result(keys: list[str], *, limit: int = SEARCH_LIMIT) -> str:
@@ -148,3 +143,26 @@ def split_image_sources(
 def strip_avatar_tokens(texts: list[str]) -> list[str]:
     """去掉「自己」等取头像口令，避免计入模板文字数量。"""
     return [t for t in texts if t != "自己"]
+
+
+_INTENT_NOISE_PHRASES = (
+    "牛牛表情推荐",
+    "牛牛表情搜索",
+    "牛牛表情列表",
+    "牛牛表情",
+    "表情包",
+    "表情模板",
+)
+_INTENT_NOISE_TOKENS = frozenset({"牛牛", "表情", "模板", "推荐", "搜索", "制作", "自己"})
+
+
+def sanitize_intent_query(query: str) -> str:
+    """清洗推荐/搜索意图：去掉「自己」与口令噪声，保留真正关键词。"""
+    text = str(query or "").strip()
+    if not text:
+        return ""
+    for phrase in _INTENT_NOISE_PHRASES:
+        text = text.replace(phrase, " ")
+    text = text.replace("自己", " ")
+    tokens = [tok for tok in text.split() if tok and tok not in _INTENT_NOISE_TOKENS]
+    return " ".join(tokens).strip()

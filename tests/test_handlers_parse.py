@@ -62,12 +62,10 @@ def test_render_catalog_image_returns_png():
 
 
 def test_labels_for_keys():
-    by_key = infos_by_key(
-        [
-            {"key": "petpet", "keywords": ["摸", "摸摸"]},
-            {"key": "kiss", "keywords": ["亲", "亲亲"]},
-        ]
-    )
+    by_key = infos_by_key([
+        {"key": "petpet", "keywords": ["摸", "摸摸"]},
+        {"key": "kiss", "keywords": ["亲", "亲亲"]},
+    ])
     assert labels_for_keys(["petpet", "unknown"], by_key) == ["摸 / 摸摸", "unknown"]
     assert primary_keyword(by_key["kiss"]) == "亲"
 
@@ -80,6 +78,16 @@ def test_format_search_labels():
     text = format_search_labels(["摸 / 摸摸", "亲"], total=2)
     assert "摸 / 摸摸" in text
     assert "亲" in text
+
+
+def test_sanitize_intent_query_strips_self_and_noise():
+    from handlers_format import sanitize_intent_query
+
+    assert sanitize_intent_query("吃自己") == "吃"
+    assert sanitize_intent_query("自己自己") == ""
+    assert sanitize_intent_query("牛牛表情推荐 吃自己") == "吃"
+    assert sanitize_intent_query("牛牛自己") == ""
+    assert sanitize_intent_query("摸") == "摸"
 
 
 def test_format_search_result_limits():
