@@ -36,18 +36,68 @@ git clone https://github.com/TogetsuDo/pallas-plugin-memes.git local/plugins/mem
 
 本插件通过 HTTP 调用 [meme-generator-rs](https://github.com/MemeCrafters/meme-generator-rs)，**需自行部署** meme 服务。官方默认监听 **2233** 端口。
 
-- 部署与 API 说明：[通过 API 方式调用（Wiki）](https://github.com/MemeCrafters/meme-generator-rs/wiki/通过-api-方式调用)
-- 示例 API 根地址：
+### 官方文档（推荐先读）
+
+| 文档 | 说明 |
+| --- | --- |
+| [Wiki 首页](https://github.com/MemeCrafters/meme-generator-rs/wiki) | 总览与各部署方式入口 |
+| [Docker 部署](https://github.com/MemeCrafters/meme-generator-rs/wiki/Docker-%E9%83%A8%E7%BD%B2) | 官方容器一键启动 |
+| [本地安装](https://github.com/MemeCrafters/meme-generator-rs/wiki/%E6%9C%AC%E5%9C%B0%E5%AE%89%E8%A3%85) | Releases / wheel / 源码运行 |
+| [配置文件](https://github.com/MemeCrafters/meme-generator-rs/wiki/%E9%85%8D%E7%BD%AE%E6%96%87%E4%BB%B6) | `config.toml`（监听地址、端口等） |
+| [通过 API 方式调用](https://github.com/MemeCrafters/meme-generator-rs/wiki/%E9%80%9A%E8%BF%87-api-%E6%96%B9%E5%BC%8F%E8%B0%83%E7%94%A8) | HTTP 接口说明（本插件走这条路径） |
+
+更细的安装选项、资源下载、接入其他机器人等以官方 Wiki 为准；下文是对接 **Pallas 牛牛表情** 的最短路径。
+
+### 本插件对接教程（最短路径）
+
+#### 1. 启动 meme 服务（Docker，可复制）
+
+与[官方 Docker 部署](https://github.com/MemeCrafters/meme-generator-rs/wiki/Docker-%E9%83%A8%E7%BD%B2)一致：
+
+```bash
+docker run -d \
+  --name=meme-generator \
+  -p 2233:2233 \
+  --restart always \
+  meetwq/meme-generator-rs:main
+```
+
+不用 Docker、或要改监听地址/端口时，见官方[本地安装](https://github.com/MemeCrafters/meme-generator-rs/wiki/%E6%9C%AC%E5%9C%B0%E5%AE%89%E8%A3%85)与[配置文件](https://github.com/MemeCrafters/meme-generator-rs/wiki/%E9%85%8D%E7%BD%AE%E6%96%87%E4%BB%B6)。
+
+#### 2. 探活
+
+在 **能访问 meme 服务的那台机器 / 那个网络** 上执行：
+
+```bash
+curl http://127.0.0.1:2233/meme/version
+```
+
+正常会返回版本号字符串（例如 `0.2.0-beta.6`）。若这里已是 **404 / 连不上**，先别填 Bot 配置——说明服务未起来、端口未映射，或访问的不是 meme 的根地址。
+
+#### 3. 在 WebUI 填写地址
+
+控制台 → 插件「牛牛表情」→ `meme_api_base_url` 填 **根地址**（不要多写 `/meme`、`/api` 等路径）：
 
 ```text
 http://127.0.0.1:2233
 ```
 
-服务就绪后，在插件配置中填写 `meme_api_base_url`（见下文）。可用以下命令探活：
+| Bot 与 meme 的关系 | `meme_api_base_url` 怎么填 |
+| --- | --- |
+| 都在同一台宿主机（Bot 非容器，或容器用 host 网络） | `http://127.0.0.1:2233` |
+| Bot 在 Docker，meme 在宿主机 | 常见为 `http://host.docker.internal:2233`（Linux 也可能要用宿主机局域网 IP / `172.17.0.1`） |
+| Bot 与 meme 同一 Compose 网络 | 用服务名，如 `http://meme-generator:2233` |
 
-```bash
-curl http://127.0.0.1:2233/meme/version
-```
+保存后热载即可。再在群里发 `牛牛表情列表`：未填地址会提示配置；填对且服务正常应返回列表图。
+
+#### 4. 常见翻车
+
+| 现象 | 常见原因 |
+| --- | --- |
+| `curl …/meme/version` 404 | 端口映射错、镜像未起来，或 URL 多写了路径 |
+| 探活成功，口令无反应 | `meme_enabled` 关闭；命令权限/冷却；插件未加载 |
+| 探活成功，提示服务不可用 / 请求失败 | Bot 进程访问不到该地址（容器网络）；地址写成了带路径的完整 API |
+| 制作失败、拉图失败 | 多半是网络或超时；本插件会由 Bot 侧下载再上传，仍失败时看 Bot 日志 |
 
 ## WebUI 配置
 
@@ -125,11 +175,13 @@ curl http://127.0.0.1:2233/meme/version
 
 ## 排障
 
+部署与连通性问题优先看上文「本插件对接教程 · 常见翻车」。其余：
+
 | 现象 | 处理 |
 | --- | --- |
-| 口令无反应 | 检查 `meme_enabled` 是否开启 |
+| 口令无反应 | 检查 `meme_enabled` 是否开启；确认插件已加载 |
 | 提示未配置 API | 填写 `meme_api_base_url`，并确认 meme-generator-rs 已启动 |
-| 搜索/制作失败 | 检查 API 地址、端口与网络；查看 Bot 日志 |
+| 搜索/制作失败 | 先 `curl …/meme/version` 探活；再核对 Bot 能否访问同一地址；查看 Bot 日志 |
 | AI 推荐失败 | 在插件页配置 AI 推荐线路（沿用已测通的对话 Provider）；确认 `meme_ai_enabled` 开启 |
 | 制作无图或参数不对 | 按提示补图/@；或用 `牛牛表情详情` 查看所需数量 |
 | 冷却过长 | 在控制台「命令冷却」调小对应命令秒数 |
@@ -169,5 +221,6 @@ curl http://127.0.0.1:2233/meme/version
 
 ## 相关链接
 
+- [meme-generator-rs](https://github.com/MemeCrafters/meme-generator-rs) · [官方 Wiki](https://github.com/MemeCrafters/meme-generator-rs/wiki)
 - [社区插件索引](https://github.com/PallasBot/community-plugin-index)
 - [社区插件商店说明](https://github.com/PallasBot/Pallas-Bot/blob/main/docs/guide/community-plugin-store.md)
