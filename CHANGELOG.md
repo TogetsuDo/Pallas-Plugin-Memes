@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-07-30
+
+### Changed
+
+- `memes.list` 补充盘点口语 hints（都会啥/会哪些/有啥表情），便于闲聊问「有哪些表情」时被工具通道命中。
+- `memes.list` / `memes.search` 声明 `capabilities=["read_only"]`，配合 Bot 查询类工具分流。
+
 ## [0.2.6] - 2026-07-29
 
 ### Fixed
@@ -101,7 +108,8 @@
 - 配置项：`meme_enabled`、`meme_api_base_url`、`meme_api_timeout`、`meme_cooldown_seconds`、`meme_params_mismatch`（silent / hint）。
 - 单元测试：`test_meme_client`、`test_resolve`、`test_handlers_parse`。
 
-[Unreleased]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.6...HEAD
+[Unreleased]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.7...HEAD
+[0.2.7]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.6...v0.2.7
 [0.2.6]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.3...v0.2.4
