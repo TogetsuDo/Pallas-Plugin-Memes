@@ -60,9 +60,10 @@ __plugin_meta__ = PluginMetadata(
                 description="查看可用表情模板列表。只列名称，不制作图片。",
                 parameters={"type": "object", "properties": {}},
                 command_template="牛牛表情列表",
-                hints=["表情列表", "有哪些表情", "表情模板"],
+                hints=["表情列表", "有哪些表情", "表情模板", "都会啥表情", "会哪些表情", "有啥表情"],
                 visibility="deferred",
                 source_segments="none",
+                capabilities=["read_only"],
             ),
             llm_command_tool_row(
                 name="memes.search",
@@ -87,6 +88,7 @@ __plugin_meta__ = PluginMetadata(
                 hints=["表情搜索", "搜表情", "找表情", "有没有这个表情"],
                 visibility="deferred",
                 source_segments="none",
+                capabilities=["read_only"],
             ),
             llm_command_tool_row(
                 name="memes.recommend",
