@@ -132,3 +132,4 @@ def test_split_image_sources():
 def test_strip_avatar_tokens():
     assert strip_avatar_tokens(["自己", "你好", "自己"]) == ["你好"]
     assert strip_avatar_tokens(["摸鱼"]) == ["摸鱼"]
+    assert strip_avatar_tokens(["滚自己", "自己你好"]) == ["滚", "你好"]

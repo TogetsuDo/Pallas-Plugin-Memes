@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 from recommend import format_candidate_fallback, format_missing_materials, rank_candidate_keys
 from recommend_ai import (
     build_recommend_prompt,
@@ -86,6 +88,21 @@ def test_build_recommend_prompt_has_candidates():
     assert messages[0]["role"] == "system"
     assert "摸鱼" in messages[1]["content"]
     assert "petpet" in messages[1]["content"]
+
+
+def test_build_recommend_prompt_marks_avatar_as_usable_image_and_nickname():
+    messages = build_recommend_prompt(
+        query="摸",
+        n_images=1,
+        n_avatar_images=1,
+        n_texts_hint=0,
+        candidates=[{"key": "petpet", "keywords": ["摸"]}],
+    )
+
+    material = json.loads(messages[1]["content"])
+    assert material["available_images"] == 1
+    assert material["available_avatar_images"] == 1
+    assert "昵称" in messages[0]["content"]
 
 
 def test_format_candidate_fallback():

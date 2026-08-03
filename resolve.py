@@ -66,6 +66,93 @@ def avatar_url(qq: int | str) -> str:
     return f"https://q.qlogo.cn/headimg_dl?dst_uin={qq}&spec=640"
 
 
+def is_avatar_url(url: str) -> bool:
+    return "q.qlogo.cn/headimg_dl" in str(url or "")
+
+
+def recommend_material_counts(image_urls: list[str], image_bytes: list[bytes]) -> tuple[int, int]:
+    """返回推荐选型可用图片数与其中头像数。"""
+    return len(image_urls) + len(image_bytes), sum(is_avatar_url(url) for url in image_urls)
+
+
+def template_accepts_no_images(params: dict) -> bool:
+    """纯文字模板：max_images=0，@/「自己」应作文案而非头像。"""
+    return int(params.get("max_images", DEFAULT_MAX_COUNT)) == 0
+
+
+def collect_subject_ids(
+    message: Message,
+    *,
+    sender_id: int | str,
+) -> list[str]:
+    """从 @ 与「自己」收集主体 QQ（保序去重）。"""
+    ids: list[str] = []
+    seen: set[str] = set()
+
+    def add(raw: int | str) -> None:
+        key = str(raw).strip()
+        if not key or key in {"all", "0"} or key in seen:
+            return
+        seen.add(key)
+        ids.append(key)
+
+    for segment in message:
+        if segment.type == "at":
+            qq = segment.data.get("qq")
+            if qq is not None:
+                add(qq)
+            continue
+        if segment.type == "text":
+            text = str(segment.data.get("text", "") or "")
+            if "自己" in text:
+                add(sender_id)
+    return ids
+
+
+async def resolve_member_display_name(bot: Any, event: Any, user_id: int | str) -> str:
+    uid = int(user_id)
+    group_id = getattr(event, "group_id", None)
+    if group_id is not None and bot is not None:
+        try:
+            info = await bot.get_group_member_info(group_id=int(group_id), user_id=uid)
+            if isinstance(info, dict):
+                card = str(info.get("card") or "").strip()
+                nick = str(info.get("nickname") or "").strip()
+                if card or nick:
+                    return card or nick
+        except Exception:
+            if logger is not None:
+                logger.debug("resolve member display name failed uid={}", uid)
+    sender = getattr(event, "sender", None)
+    if sender is not None and int(getattr(sender, "user_id", 0) or 0) == uid:
+        card = str(getattr(sender, "card", "") or "").strip()
+        nick = str(getattr(sender, "nickname", "") or "").strip()
+        if card or nick:
+            return card or nick
+    return str(uid)
+
+
+async def adapt_materials_for_template(
+    params: dict,
+    *,
+    image_urls: list[str],
+    image_bytes: list[bytes],
+    texts: list[str],
+    subject_ids: list[str],
+    bot: Any,
+    event: Any,
+) -> tuple[list[str], list[bytes], list[str]]:
+    """纯文字模板：丢弃图片，把 @/自己 解析成群名片/昵称作文案。"""
+    if not template_accepts_no_images(params):
+        return image_urls, image_bytes, texts
+    out_texts = [str(t).strip() for t in texts if str(t).strip()]
+    for uid in subject_ids:
+        name = await resolve_member_display_name(bot, event, uid)
+        if name and name not in out_texts:
+            out_texts.append(name)
+    return [], [], out_texts
+
+
 def image_segment_source(segment: MessageSegment) -> str | bytes | None:
     if segment.type != "image":
         return None
@@ -115,8 +202,9 @@ def collect_from_message(
             continue
 
         if segment.type == "text":
-            text = segment.data.get("text", "")
-            if text.strip() == "自己":
+            text = str(segment.data.get("text", "") or "")
+            # 「滚自己」等粘连写法也算取发送者头像
+            if "自己" in text:
                 sources.append((f"img{index}", avatar_url(sender_id)))
                 index += 1
 

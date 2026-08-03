@@ -9,6 +9,7 @@ from resolve import (
     collect_image_sources,
     count_params_ok,
     pick_template_key,
+    recommend_material_counts,
     resolve_image_source,
     resolve_template_key,
     split_make_args,
@@ -78,6 +79,16 @@ def test_count_params_ok():
     assert count_params_ok(params, n_images=0, n_texts=0) is False
 
 
+def test_recommend_material_counts_keeps_avatar_available_as_image():
+    image_count, avatar_count = recommend_material_counts(
+        [avatar_url(3023094357)],
+        [],
+    )
+
+    assert image_count == 1
+    assert avatar_count == 1
+
+
 def test_count_params_ok_max_texts():
     params = {"min_texts": 1, "max_texts": 2}
     assert count_params_ok(params, n_images=0, n_texts=1) is True
@@ -117,6 +128,66 @@ async def test_collect_image_sources_from_segments():
     assert sources[0] == ("img0", "https://example.com/a.png")
     assert sources[1][1] == avatar_url(222)
     assert sources[2][1] == avatar_url(111)
+
+
+@pytest.mark.asyncio
+async def test_collect_image_sources_glued_self_token():
+    """「滚自己」粘连写法也应取发送者头像。"""
+    try:
+        from nonebot.adapters.onebot.v11 import Message, MessageSegment
+    except ImportError:
+        pytest.skip("onebot.v11 adapter not available")
+
+    event = MagicMock()
+    event.user_id = 111
+    event.original_message = None
+    event.get_message.return_value = Message([MessageSegment.text("牛牛表情推荐 滚自己")])
+    event.reply = None
+
+    sources, dropped = await collect_image_sources(event, MagicMock())
+    assert dropped == 0
+    assert sources == [("img0", avatar_url(111))]
+
+
+@pytest.mark.asyncio
+async def test_adapt_materials_text_only_uses_nickname():
+    try:
+        from nonebot.adapters.onebot.v11 import Message, MessageSegment
+    except ImportError:
+        pytest.skip("onebot.v11 adapter not available")
+
+    from resolve import adapt_materials_for_template, collect_subject_ids
+
+    message = Message([
+        MessageSegment.text("牛牛表情 举牌 "),
+        MessageSegment.at(2860123867),
+    ])
+    subjects = collect_subject_ids(message, sender_id=111)
+    assert subjects == ["2860123867"]
+
+    bot = MagicMock()
+
+    async def _member_info(**_kwargs):
+        return {"card": "小明", "nickname": "明明"}
+
+    bot.get_group_member_info = _member_info
+    event = MagicMock()
+    event.group_id = 733291779
+    event.user_id = 111
+    event.sender = None
+
+    urls, blobs, texts = await adapt_materials_for_template(
+        {"min_images": 0, "max_images": 0, "min_texts": 1, "max_texts": 1},
+        image_urls=[avatar_url(2860123867)],
+        image_bytes=[],
+        texts=[],
+        subject_ids=subjects,
+        bot=bot,
+        event=event,
+    )
+    assert urls == []
+    assert blobs == []
+    assert texts == ["小明"]
 
 
 @pytest.mark.asyncio

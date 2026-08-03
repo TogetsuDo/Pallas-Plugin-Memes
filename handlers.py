@@ -33,9 +33,13 @@ try:
     )
     from .replies import format_params_mismatch
     from .resolve import (
+        adapt_materials_for_template,
         avatar_url,
         collect_image_sources,
+        collect_subject_ids,
         count_params_ok,
+        event_message_for_images,
+        recommend_material_counts,
         resolve_template_key,
         split_make_args,
     )
@@ -61,9 +65,13 @@ except ImportError:  # pragma: no cover - flat pytest via conftest sys.path
     )
     from replies import format_params_mismatch
     from resolve import (
+        adapt_materials_for_template,
         avatar_url,
         collect_image_sources,
+        collect_subject_ids,
         count_params_ok,
+        event_message_for_images,
+        recommend_material_counts,
         resolve_template_key,
         split_make_args,
     )
@@ -103,16 +111,25 @@ async def finish_backend_error(context: PluginHandlerContext, action: str, err: 
 async def collect_make_materials(
     context: PluginHandlerContext,
     texts: list[str],
-) -> tuple[list[str], list[bytes], list[str], int]:
+) -> tuple[list[str], list[bytes], list[str], int, list[str]]:
+    source_message = event_message_for_images(context.event)
     sources, dropped_images = await collect_image_sources(context.event, context.bot)
+    subject_ids = collect_subject_ids(
+        source_message,
+        sender_id=context.event.user_id,
+    )
     out_texts = list(texts)
-    if "自己" in out_texts:
+    wants_self = any("自己" in str(t) for t in out_texts)
+    if wants_self:
+        sender_key = str(context.event.user_id)
+        if sender_key not in subject_ids:
+            subject_ids.append(sender_key)
         sender_avatar = avatar_url(context.event.user_id)
         if not any(isinstance(source, str) and source == sender_avatar for _name, source in sources):
             sources.append((f"img{len(sources)}", sender_avatar))
         out_texts = strip_avatar_tokens(out_texts)
     image_urls, image_bytes = split_image_sources(sources)
-    return image_urls, image_bytes, out_texts, dropped_images
+    return image_urls, image_bytes, out_texts, dropped_images, subject_ids
 
 
 async def handle_list(context: PluginHandlerContext) -> None:
@@ -210,16 +227,20 @@ async def handle_recommend(context: PluginHandlerContext) -> None:
         return
 
     cfg = get_config()
-    image_urls, image_bytes, user_texts, _dropped = await collect_make_materials(context, [])
-    # 意图里可能夹杂可用作文案的词；整句作为 intent，不提前拆 texts
-    n_images = len(image_urls) + len(image_bytes)
+    image_urls, image_bytes, user_texts, _dropped, subject_ids = await collect_make_materials(context, [])
+    planning_n_images, planning_n_avatar_images = recommend_material_counts(image_urls, image_bytes)
+    planning_texts = list(user_texts)
+    if subject_ids and not planning_texts:
+        # 预留主体作文案：真实昵称在选型后再解析
+        planning_texts = ["（昵称）"] * len(subject_ids)
 
     try:
         plan = await plan_recommend(
             client_or_msg,
             query=query,
-            n_images=n_images,
-            user_texts=user_texts,
+            n_images=planning_n_images,
+            n_avatar_images=planning_n_avatar_images,
+            user_texts=planning_texts,
             ai_enabled=bool(cfg.meme_ai_enabled),
             gateways=list(cfg.meme_ai_gateways or []),
             top_k=int(cfg.meme_ai_top_k),
@@ -239,12 +260,28 @@ async def handle_recommend(context: PluginHandlerContext) -> None:
         await context.finish(plan.reason or replies.RECOMMEND_NO_MATCH)
         return
 
-    if not plan_can_make(plan, n_images=n_images):
+    params = plan.info.get("params") or {}
+    seed_texts = [t for t in plan.texts if str(t).strip() and str(t).strip() != "（昵称）"]
+    image_urls, image_bytes, make_texts = await adapt_materials_for_template(
+        params if isinstance(params, dict) else {},
+        image_urls=image_urls,
+        image_bytes=image_bytes,
+        texts=seed_texts,
+        subject_ids=subject_ids,
+        bot=context.bot,
+        event=context.event,
+    )
+    n_images = len(image_urls) + len(image_bytes)
+    # 纯文字适配后重算；plan_can_make 用适配后的数量
+    from dataclasses import replace
+
+    adapted_plan = replace(plan, texts=make_texts)
+    if not plan_can_make(adapted_plan, n_images=n_images):
         await context.finish(
             format_missing_materials(
                 plan.info,
                 n_images=n_images,
-                n_texts=len(plan.texts),
+                n_texts=len(make_texts),
                 reason=plan.reason,
             )
         )
@@ -255,7 +292,7 @@ async def handle_recommend(context: PluginHandlerContext) -> None:
             plan.key,
             image_urls=image_urls or None,
             image_bytes=image_bytes or None,
-            texts=plan.texts,
+            texts=make_texts,
         )
     except MemeClientError as err:
         await finish_backend_error(context, "表情推荐制作失败", err)
@@ -297,8 +334,17 @@ async def handle_make(context: PluginHandlerContext) -> None:
         await finish_backend_error(context, "表情制作 HTTP 错误", err)
         return
 
-    image_urls, image_bytes, texts, dropped_images = await collect_make_materials(context, texts)
+    image_urls, image_bytes, texts, dropped_images, subject_ids = await collect_make_materials(context, texts)
     params = info.get("params") or {}
+    image_urls, image_bytes, texts = await adapt_materials_for_template(
+        params if isinstance(params, dict) else {},
+        image_urls=image_urls,
+        image_bytes=image_bytes,
+        texts=texts,
+        subject_ids=subject_ids,
+        bot=context.bot,
+        event=context.event,
+    )
     min_images = int(params.get("min_images", 0))
     n_images = len(image_urls) + len(image_bytes)
     if not count_params_ok(params, n_images=n_images, n_texts=len(texts)):

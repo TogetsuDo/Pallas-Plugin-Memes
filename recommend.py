@@ -114,6 +114,8 @@ def format_missing_materials(
         lines.append(f"文字数量不符，应为 {format_param_range(min_texts, max_texts)}，实际传入 {n_texts}")
     if len(lines) == 1:
         lines.append("材料已够，可直接发送「牛牛表情 + 关键词」制作。")
+    elif max_images == 0:
+        lines.append("本模板只要文字：@某人 /「自己」会取昵称作文案；请用空格把文字分成多段。")
     else:
         lines.append("附图、@某人 或「自己」会作为图片；文字请用空格分成多段。")
     return "\n".join(lines)
@@ -137,6 +139,7 @@ async def plan_recommend(
     *,
     query: str,
     n_images: int,
+    n_avatar_images: int,
     user_texts: list[str],
     ai_enabled: bool,
     gateways: list[Any],
@@ -180,6 +183,7 @@ async def plan_recommend(
                 creds,
                 query=query,
                 n_images=n_images,
+                n_avatar_images=n_avatar_images,
                 n_texts_hint=len(user_texts),
                 candidates=candidates,
                 timeout_sec=ai_timeout,

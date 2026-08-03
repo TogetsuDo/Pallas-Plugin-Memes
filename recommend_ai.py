@@ -111,12 +111,14 @@ def build_recommend_prompt(
     *,
     query: str,
     n_images: int,
+    n_avatar_images: int = 0,
     n_texts_hint: int,
     candidates: list[dict[str, Any]],
 ) -> list[dict[str, str]]:
     system = (
         "你是表情包模板选型助手。只能从给定候选里选一个 key。"
         "根据用户意图与已有图片/文字数量选择最合适模板，并给出要写入表情的文字（可为空数组）。"
+        "头像可用于需要图片的模板；只需要文字的模板可将头像转为昵称，不能仅因头像存在排除它。"
         "严格只输出一行 JSON，不要 Markdown，格式："
         '{"key":"...","texts":["..."],"reason":"..."}'
         '若无一合适，输出 {"key":"","texts":[],"reason":"..."}。'
@@ -124,6 +126,7 @@ def build_recommend_prompt(
     user = {
         "intent": query,
         "available_images": n_images,
+        "available_avatar_images": n_avatar_images,
         "available_plain_texts": n_texts_hint,
         "candidates": candidates,
     }
@@ -180,6 +183,7 @@ async def request_recommend_pick(
     *,
     query: str,
     n_images: int,
+    n_avatar_images: int = 0,
     n_texts_hint: int,
     candidates: list[dict[str, Any]],
     timeout_sec: float,
@@ -190,6 +194,7 @@ async def request_recommend_pick(
     messages = build_recommend_prompt(
         query=query,
         n_images=n_images,
+        n_avatar_images=n_avatar_images,
         n_texts_hint=n_texts_hint,
         candidates=candidates,
     )

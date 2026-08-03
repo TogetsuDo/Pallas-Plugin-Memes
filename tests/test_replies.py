@@ -18,4 +18,13 @@ def test_format_params_mismatch_shows_actual():
     )
     assert "图片数量不符，应为 0，实际传入 1" in text
     assert "文字数量不符，应为 2，实际传入 1" in text
+    assert "取昵称作文案" in text
+
+
+def test_format_params_mismatch_image_template_hint():
+    text = format_params_mismatch(
+        {"min_images": 1, "max_images": 1, "min_texts": 0, "max_texts": 0},
+        n_images=0,
+        n_texts=0,
+    )
     assert "作为图片" in text

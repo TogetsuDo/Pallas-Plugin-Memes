@@ -142,7 +142,12 @@ def split_image_sources(
 
 def strip_avatar_tokens(texts: list[str]) -> list[str]:
     """去掉「自己」等取头像口令，避免计入模板文字数量。"""
-    return [t for t in texts if t != "自己"]
+    out: list[str] = []
+    for raw in texts:
+        text = str(raw or "").replace("自己", " ").strip()
+        if text:
+            out.append(text)
+    return out
 
 
 _INTENT_NOISE_PHRASES = (

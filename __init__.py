@@ -57,7 +57,7 @@ __plugin_meta__ = PluginMetadata(
             llm_command_tool_row(
                 name="memes.list",
                 command_id=f"{PLUGIN_ID}.list",
-                description="查看可用表情模板列表。只列名称，不制作图片。",
+                description="查看可用表情模板列表。只列名称，不制作图片。用户问「有哪些/都会啥表情」时用。",
                 parameters={"type": "object", "properties": {}},
                 command_template="牛牛表情列表",
                 hints=["表情列表", "有哪些表情", "表情模板", "都会啥表情", "会哪些表情", "有啥表情"],
@@ -70,9 +70,9 @@ __plugin_meta__ = PluginMetadata(
                 command_id=f"{PLUGIN_ID}.search",
                 description=(
                     "仅按关键词查找模板名称，不会出图。"
-                    "只在用户明确要「搜索/查找有哪些模板」时使用；"
-                    "用户要做表情、来个摸/滚等时不要用本工具。"
-                    "keyword 只填模板相关词（如摸、滚、吃），不要带「自己」「牛牛」「表情」。"
+                    "用户问「有没有…表情/模板」「有哪些××」或明确要搜索/查找时必须用本工具；"
+                    "不要用推荐工具直接出图。"
+                    "keyword 只填模板相关词，不要带「自己」「牛牛」「表情」。"
                 ),
                 parameters={
                     "type": "object",
@@ -85,7 +85,14 @@ __plugin_meta__ = PluginMetadata(
                     "required": ["keyword"],
                 },
                 command_template="牛牛表情搜索 {keyword}",
-                hints=["表情搜索", "搜表情", "找表情", "有没有这个表情"],
+                hints=[
+                    "表情搜索",
+                    "搜表情",
+                    "找表情",
+                    "有没有这个表情",
+                    "有没有表情",
+                    "之类的表情",
+                ],
                 visibility="deferred",
                 source_segments="none",
                 capabilities=["read_only"],
@@ -95,15 +102,16 @@ __plugin_meta__ = PluginMetadata(
                 command_id=f"{PLUGIN_ID}.recommend",
                 description=(
                     "按用户意图推荐并制作表情包，材料够会直接出图。"
-                    "用户说做个…表情、来个摸/滚、把某人做成表情、meme、恶搞图时必须用本工具，不要改用搜索。"
-                    "intent 只写意图关键词（如吃、摸）；需要头像时由系统附带，不要把「自己」写进 intent。"
+                    "用户说做个…、来个…、做成表情、meme、恶搞图时必须用本工具；"
+                    "用户只是问有没有/有哪些模板时不要用，改用搜索或列表。"
+                    "intent 只写意图关键词；需要头像时由系统附带，不要把「自己」写进 intent。"
                 ),
                 parameters={
                     "type": "object",
                     "properties": {
                         "intent": {
                             "type": "string",
-                            "description": "表情意图或关键词（如摸、滚、吃），不要写「自己」或口令前缀",
+                            "description": "表情意图或关键词（如摸、滚），不要写「自己」或口令前缀",
                         },
                     },
                     "required": ["intent"],
@@ -112,6 +120,8 @@ __plugin_meta__ = PluginMetadata(
                 hints=[
                     "做表情",
                     "做个表情",
+                    "牛牛做个",
+                    "牛牛来个",
                     "表情包",
                     "meme",
                     "恶搞图",
