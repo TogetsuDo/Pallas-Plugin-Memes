@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+## [0.2.8] - 2026-08-04
+
+### 更新公告
+
+- 闲聊里让牛牛做表情时，会自动使用发言者头像；“摸”等图片模板可直接出图。
+- 纯文字模板会把 @某人或“自己”转换为群昵称，自动填入表情文字。
+
+### Fixed
+
+- 工具调用做图片表情时，头像素材会正确参与模板选型，不再误报缺图。
+- 纯文字模板可将 @某人和“自己”转换为昵称文案。
+
 ## [0.2.7] - 2026-07-30
 
 ### Changed
@@ -108,7 +120,8 @@
 - 配置项：`meme_enabled`、`meme_api_base_url`、`meme_api_timeout`、`meme_cooldown_seconds`、`meme_params_mismatch`（silent / hint）。
 - 单元测试：`test_meme_client`、`test_resolve`、`test_handlers_parse`。
 
-[Unreleased]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.7...HEAD
+[Unreleased]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.8...HEAD
+[0.2.8]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.7...v0.2.8
 [0.2.7]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.6...v0.2.7
 [0.2.6]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.4...v0.2.5
