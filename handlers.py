@@ -9,6 +9,7 @@ from pallas.api.commands import (
     bind_alias_handlers,
     message_command,
 )
+from pallas.api.logging import format_plugin_event
 
 try:
     from . import replies
@@ -300,6 +301,13 @@ async def handle_recommend(context: PluginHandlerContext) -> None:
     except httpx.HTTPError as err:
         await finish_backend_error(context, "表情推荐制作 HTTP 错误", err)
         return
+    logger.info(
+        format_plugin_event(
+            "memes_make",
+            f"Bot [{context.bot.self_id}] made a meme [{plan.key}] for user [{context.event.user_id}] "
+            f"in group [{context.group_id or '-'}]",
+        )
+    )
     await context.finish(MessageSegment.image(result))
 
 
@@ -367,6 +375,13 @@ async def handle_make(context: PluginHandlerContext) -> None:
     except httpx.HTTPError as err:
         await finish_backend_error(context, "表情制作 HTTP 错误", err)
         return
+    logger.info(
+        format_plugin_event(
+            "memes_make",
+            f"Bot [{context.bot.self_id}] made a meme [{key}] for user [{context.event.user_id}] "
+            f"in group [{context.group_id or '-'}]",
+        )
+    )
     await context.finish(MessageSegment.image(result))
 
 
