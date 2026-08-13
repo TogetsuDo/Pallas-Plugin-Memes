@@ -57,19 +57,19 @@ def resolve_ai_credentials(
     row = find_provider(pid)
     if row is None:
         if logger is not None:
-            logger.warning("memes AI：Provider 不存在或未启用: {}", pid)
+            logger.warning("Memes AI: provider [{}] not found or disabled", pid)
         return None
     url = resolve_provider_base_url(row).strip()
     key = resolve_provider_api_key(row).strip()
     if not url or not key:
         if logger is not None:
-            logger.warning("memes AI：Provider {} 缺少 base_url 或 api_key", pid)
+            logger.warning("Memes AI: provider [{}] is missing base_url or api_key", pid)
         return None
     provider_model = str(row.get("default_model") or "").strip()
     model = (model_override or "").strip() or provider_model
     if not model:
         if logger is not None:
-            logger.warning("memes AI：Provider {} 未配置模型", pid)
+            logger.warning("Memes AI: provider [{}] has no model configured", pid)
         return None
     return AiCredentials(base_url=url, api_key=key, model=model, provider_id=pid)
 
@@ -212,7 +212,7 @@ async def request_recommend_pick(
     if resp.status_code >= 400:
         if logger is not None:
             logger.warning(
-                "memes AI 请求失败 provider={} status={}",
+                "Memes AI: request failed for provider [{}] with status [{}]",
                 creds.provider_id,
                 resp.status_code,
             )

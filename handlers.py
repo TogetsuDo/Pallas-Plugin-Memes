@@ -105,7 +105,7 @@ def command_remainder(context: PluginHandlerContext, command: str) -> str:
 
 
 async def finish_backend_error(context: PluginHandlerContext, action: str, err: Exception) -> None:
-    logger.warning("{}: {}", action, err)
+    logger.warning("Backend error during [{}]: [{}]", action, err)
     await context.finish(replies.BACKEND_ERROR)
 
 
@@ -141,10 +141,10 @@ async def handle_list(context: PluginHandlerContext) -> None:
     try:
         infos = await client_or_msg.infos()
     except MemeClientError as err:
-        await finish_backend_error(context, "表情列表请求失败", err)
+        await finish_backend_error(context, "meme list request failed", err)
         return
     except httpx.HTTPError as err:
-        await finish_backend_error(context, "表情列表 HTTP 错误", err)
+        await finish_backend_error(context, "meme list HTTP error", err)
         return
 
     image = render_infos_catalog(infos)
@@ -167,10 +167,10 @@ async def handle_search(context: PluginHandlerContext) -> None:
         keys = await client_or_msg.search(query)
         infos = await client_or_msg.infos() if keys else []
     except MemeClientError as err:
-        await finish_backend_error(context, "表情搜索请求失败", err)
+        await finish_backend_error(context, "meme search request failed", err)
         return
     except httpx.HTTPError as err:
-        await finish_backend_error(context, "表情搜索 HTTP 错误", err)
+        await finish_backend_error(context, "meme search HTTP error", err)
         return
     labels = labels_for_keys(keys, infos_by_key(infos))
     await context.finish(format_search_labels(labels, total=len(keys)))
@@ -188,10 +188,10 @@ async def handle_info(context: PluginHandlerContext) -> None:
     try:
         key = await resolve_template_key(client_or_msg, query)
     except MemeClientError as err:
-        await finish_backend_error(context, "表情详情解析失败", err)
+        await finish_backend_error(context, "meme info resolution failed", err)
         return
     except httpx.HTTPError as err:
-        await finish_backend_error(context, "表情详情 HTTP 错误", err)
+        await finish_backend_error(context, "meme info HTTP error", err)
         return
     if key is None:
         await context.finish(replies.UNKNOWN_TEMPLATE)
@@ -199,10 +199,10 @@ async def handle_info(context: PluginHandlerContext) -> None:
     try:
         info = await client_or_msg.info(key)
     except MemeClientError as err:
-        await finish_backend_error(context, "表情详情请求失败", err)
+        await finish_backend_error(context, "meme info request failed", err)
         return
     except httpx.HTTPError as err:
-        await finish_backend_error(context, "表情详情 HTTP 错误", err)
+        await finish_backend_error(context, "meme info HTTP error", err)
         return
 
     message = Message(format_info_text(key, info))
@@ -211,9 +211,9 @@ async def handle_info(context: PluginHandlerContext) -> None:
         message += MessageSegment.text(f"\n{replies.INFO_PREVIEW_LABEL}\n")
         message += MessageSegment.image(preview)
     except MemeClientError as err:
-        logger.warning("表情预览失败 key={}: {}", key, err)
+        logger.warning("Failed to render template preview for key [{}]: [{}]", key, err)
     except httpx.HTTPError as err:
-        logger.warning("表情预览 HTTP 错误 key={}: {}", key, err)
+        logger.warning("HTTP error while rendering template preview for key [{}]: [{}]", key, err)
     await context.finish(message)
 
 
@@ -222,6 +222,10 @@ async def handle_recommend(context: PluginHandlerContext) -> None:
     if not query:
         await context.finish(replies.USAGE_RECOMMEND)
         return
+    logger.info(
+        f"Bot [{context.bot.self_id}] received a meme recommend request from user "
+        f"[{context.event.user_id}] in group [{context.group_id or '-'}], intent [{query}]"
+    )
     client_or_msg = require_client()
     if isinstance(client_or_msg, str):
         await context.finish(client_or_msg)
@@ -248,10 +252,10 @@ async def handle_recommend(context: PluginHandlerContext) -> None:
             ai_timeout=float(cfg.meme_ai_timeout),
         )
     except MemeClientError as err:
-        await finish_backend_error(context, "表情推荐失败", err)
+        await finish_backend_error(context, "meme recommend failed", err)
         return
     except httpx.HTTPError as err:
-        await finish_backend_error(context, "表情推荐 HTTP 错误", err)
+        await finish_backend_error(context, "meme recommend HTTP error", err)
         return
 
     if plan.fallback_list:
@@ -296,10 +300,10 @@ async def handle_recommend(context: PluginHandlerContext) -> None:
             texts=make_texts,
         )
     except MemeClientError as err:
-        await finish_backend_error(context, "表情推荐制作失败", err)
+        await finish_backend_error(context, "meme recommend make failed", err)
         return
     except httpx.HTTPError as err:
-        await finish_backend_error(context, "表情推荐制作 HTTP 错误", err)
+        await finish_backend_error(context, "meme recommend make HTTP error", err)
         return
     logger.info(
         format_plugin_event(
@@ -317,6 +321,10 @@ async def handle_make(context: PluginHandlerContext) -> None:
     if not keyword:
         await context.finish(replies.USAGE_MAKE)
         return
+    logger.info(
+        f"Bot [{context.bot.self_id}] received a meme make request from user "
+        f"[{context.event.user_id}] in group [{context.group_id or '-'}], keyword [{keyword}]"
+    )
     client_or_msg = require_client()
     if isinstance(client_or_msg, str):
         await context.finish(client_or_msg)
@@ -324,10 +332,10 @@ async def handle_make(context: PluginHandlerContext) -> None:
     try:
         key = await resolve_template_key(client_or_msg, keyword)
     except MemeClientError as err:
-        await finish_backend_error(context, "表情制作解析失败", err)
+        await finish_backend_error(context, "meme make resolution failed", err)
         return
     except httpx.HTTPError as err:
-        await finish_backend_error(context, "表情制作 HTTP 错误", err)
+        await finish_backend_error(context, "meme make HTTP error", err)
         return
     if key is None:
         await context.finish(replies.UNKNOWN_TEMPLATE)
@@ -336,10 +344,10 @@ async def handle_make(context: PluginHandlerContext) -> None:
     try:
         info = await client_or_msg.info(key)
     except MemeClientError as err:
-        await finish_backend_error(context, "表情制作详情失败", err)
+        await finish_backend_error(context, "meme make detail failed", err)
         return
     except httpx.HTTPError as err:
-        await finish_backend_error(context, "表情制作 HTTP 错误", err)
+        await finish_backend_error(context, "meme make HTTP error", err)
         return
 
     image_urls, image_bytes, texts, dropped_images, subject_ids = await collect_make_materials(context, texts)
@@ -370,10 +378,10 @@ async def handle_make(context: PluginHandlerContext) -> None:
             texts=texts,
         )
     except MemeClientError as err:
-        await finish_backend_error(context, "表情制作请求失败", err)
+        await finish_backend_error(context, "meme make request failed", err)
         return
     except httpx.HTTPError as err:
-        await finish_backend_error(context, "表情制作 HTTP 错误", err)
+        await finish_backend_error(context, "meme make HTTP error", err)
         return
     logger.info(
         format_plugin_event(

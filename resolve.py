@@ -122,7 +122,7 @@ async def resolve_member_display_name(bot: Any, event: Any, user_id: int | str) 
                     return card or nick
         except Exception:
             if logger is not None:
-                logger.debug("resolve member display name failed uid={}", uid)
+                logger.debug("Failed to resolve member display name for user [{}]", uid)
     sender = getattr(event, "sender", None)
     if sender is not None and int(getattr(sender, "user_id", 0) or 0) == uid:
         card = str(getattr(sender, "card", "") or "").strip()
@@ -240,7 +240,7 @@ async def resolve_image_sources(
         if isinstance(source, str) and not source.startswith(("http://", "https://")):
             dropped += 1
             if logger is not None:
-                logger.warning("无法解析图片段 file={}", source)
+                logger.warning("Failed to resolve image segment [{}]", source)
     return resolved, dropped
 
 
