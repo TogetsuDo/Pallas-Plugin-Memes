@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import list_render
 from handlers_format import (
     format_info_text,
     format_infos_list_text,
@@ -12,7 +13,7 @@ from handlers_format import (
     split_image_sources,
     strip_avatar_tokens,
 )
-from list_render import list_entries, render_catalog_image
+from list_render import list_entries, render_catalog_image, resolve_font_path
 
 
 def test_format_keys_list_truncates_with_hint():
@@ -59,6 +60,19 @@ def test_list_entries_sorted_with_image_flag():
 def test_render_catalog_image_returns_png():
     data = render_catalog_image([("摸", True), ("亲", True), ("5000兆", False)])
     assert data[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_resolve_font_path_finds_existing_absolute_candidate(monkeypatch, tmp_path):
+    fake = tmp_path / "msyh.ttc"
+    fake.write_bytes(b"font")
+    monkeypatch.setattr(list_render, "_FONT_CANDIDATES", (str(fake),))
+    assert resolve_font_path() == fake
+
+
+def test_render_catalog_image_falls_back_without_cjk_font(monkeypatch):
+    monkeypatch.setattr(list_render, "_FONT_CANDIDATES", ("C:/Windows/Fonts/not-exist.ttc",))
+    assert resolve_font_path() is None
+    assert render_catalog_image([("摸", True), ("亲", True)]) is None
 
 
 def test_labels_for_keys():

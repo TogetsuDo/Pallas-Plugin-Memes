@@ -2,6 +2,12 @@
 
 本文件记录牛牛表情 memes 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### Fixed
+
+- 表情列表在 Windows / macOS 下因找不到中文字体而渲染乱码：补充 `msyh` / `simhei` / `PingFang` 等系统字体候选；实在无可用字体时回退纯文本列表，不再出乱码图。
+
 ## [0.2.9] - 2026-08-11
 
 - feat(logging): 补充表情制作完成业务事件日志
