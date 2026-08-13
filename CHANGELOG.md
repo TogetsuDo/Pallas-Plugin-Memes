@@ -2,7 +2,7 @@
 
 本文件记录牛牛表情 memes 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [0.2.10] - 2026-08-13
 
 ### Fixed
 
@@ -128,7 +128,9 @@
 - 配置项：`meme_enabled`、`meme_api_base_url`、`meme_api_timeout`、`meme_cooldown_seconds`、`meme_params_mismatch`（silent / hint）。
 - 单元测试：`test_meme_client`、`test_resolve`、`test_handlers_parse`。
 
-[Unreleased]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.8...HEAD
+[Unreleased]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.10...HEAD
+[0.2.10]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.9...v0.2.10
+[0.2.9]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.8...v0.2.9
 [0.2.8]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.7...v0.2.8
 [0.2.7]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.6...v0.2.7
 [0.2.6]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.5...v0.2.6
