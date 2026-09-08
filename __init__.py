@@ -162,6 +162,7 @@ __plugin_meta__ = PluginMetadata(
         "menu_data": [
             {
                 "func": "表情列表",
+                "group": "查询与推荐",
                 "trigger_method": "on_command",
                 "trigger_scene": SCENE_BOTH,
                 "trigger_condition": "牛牛表情列表 / 表情包制作",
@@ -171,6 +172,7 @@ __plugin_meta__ = PluginMetadata(
             },
             {
                 "func": "表情搜索",
+                "group": "查询与推荐",
                 "trigger_method": "on_command",
                 "trigger_scene": SCENE_BOTH,
                 "trigger_condition": "牛牛表情搜索 + 关键词",
@@ -180,6 +182,7 @@ __plugin_meta__ = PluginMetadata(
             },
             {
                 "func": "表情详情",
+                "group": "查询与推荐",
                 "trigger_method": "on_command",
                 "trigger_scene": SCENE_BOTH,
                 "trigger_condition": "牛牛表情详情 + 关键词",
@@ -189,6 +192,7 @@ __plugin_meta__ = PluginMetadata(
             },
             {
                 "func": "表情推荐",
+                "group": "查询与推荐",
                 "trigger_method": "on_command",
                 "trigger_scene": SCENE_BOTH,
                 "trigger_condition": "牛牛表情推荐 + 意图",
@@ -198,6 +202,7 @@ __plugin_meta__ = PluginMetadata(
             },
             {
                 "func": "制作表情",
+                "group": "制作表情",
                 "trigger_method": "on_command",
                 "trigger_scene": SCENE_BOTH,
                 "trigger_condition": "牛牛表情 + 关键词 + 图片/文字",
