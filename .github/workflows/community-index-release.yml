@@ -9,7 +9,7 @@ permissions: {}
 
 jobs:
   dispatch:
-    if: github.repository == 'TogetsuDo/pallas-plugin-memes' && vars.COMMUNITY_INDEX_SYNC_ENABLED == 'true'
+    if: github.repository == 'TogetsuDo/Pallas-Plugin-Memes' && vars.COMMUNITY_INDEX_SYNC_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:

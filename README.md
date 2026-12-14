@@ -8,7 +8,7 @@
 
 <p align="center">
   <img alt="社区插件" src="https://img.shields.io/badge/%E7%A4%BE%E5%8C%BA%E6%8F%92%E4%BB%B6-4B5563">
-  <img alt="版本" src="https://img.shields.io/github/v/tag/TogetsuDo/pallas-plugin-memes?label=%E7%89%88%E6%9C%AC&color=2563EB">
+  <img alt="版本" src="https://img.shields.io/github/v/tag/TogetsuDo/Pallas-Plugin-Memes?label=%E7%89%88%E6%9C%AC&color=2563EB">
   <img alt="Pallas" src="https://img.shields.io/badge/Pallas-%3E%3D4.0-2563EB">
 </p>
 
@@ -20,10 +20,10 @@
 
 ### 方式 A：本地目录
 
-将本仓库内容放入 Bot 的 **`local/plugins/memes/`**（目录名必须是 **`memes`**，与插件 ID 一致，不要用 git 仓名 `pallas-plugin-memes`）。
+将本仓库内容放入 Bot 的 **`local/plugins/memes/`**（目录名必须是 **`memes`**，与插件 ID 一致，不要用 git 仓名 `Pallas-Plugin-Memes`）。
 
 ```bash
-git clone https://github.com/TogetsuDo/pallas-plugin-memes.git local/plugins/memes
+git clone https://github.com/TogetsuDo/Pallas-Plugin-Memes.git local/plugins/memes
 ```
 
 重启 Bot 或触发热载后，控制台「插件」页应出现「牛牛表情」。
