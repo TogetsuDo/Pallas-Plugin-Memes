@@ -2,6 +2,11 @@ from __future__ import annotations
 
 from typing import Any
 
+try:
+    from .replies import format_search_no_result
+except ImportError:  # pragma: no cover - flat pytest via conftest sys.path
+    from replies import format_search_no_result
+
 LIST_LIMIT = 30
 SEARCH_LIMIT = 40
 UNLIMITED_COUNT = 999
@@ -74,19 +79,19 @@ def format_keys_list(keys: list[str], *, limit: int = LIST_LIMIT) -> str:
     shown = keys[:limit]
     body = "、".join(shown) if shown else "（无）"
     if total > limit:
-        return f"{body}\n共 {total} 个，发送「牛牛表情搜索 + 关键词」查找更多。"
+        return f"{body}\n共 {total} 个，发「牛牛表情搜索 关键词」查找更多。"
     return f"{body}\n共 {total} 个。"
 
 
 def format_infos_list_text(infos: list[dict[str, Any]]) -> str:
     labels = [primary_keyword(info) for info in infos]
     body = format_keyword_lines(labels)
-    return f"{body}\n共 {len(infos)} 个。\n发送「牛牛表情 + 关键词」制作；发送「牛牛表情搜索 + 关键词」查找。"
+    return f"{body}\n共 {len(infos)} 个 · 发「牛牛表情 关键词」制作"
 
 
 def format_search_result(keys: list[str], *, limit: int = SEARCH_LIMIT) -> str:
     if not keys:
-        return "没有找到相关表情！"
+        return format_search_no_result()
     shown = keys[:limit]
     text = "、".join(shown)
     if len(keys) > limit:
@@ -94,13 +99,20 @@ def format_search_result(keys: list[str], *, limit: int = SEARCH_LIMIT) -> str:
     return text
 
 
-def format_search_labels(labels: list[str], *, total: int, limit: int = SEARCH_LIMIT) -> str:
+def format_search_labels(
+    labels: list[str],
+    *,
+    total: int,
+    limit: int = SEARCH_LIMIT,
+    query: str = "",
+) -> str:
     if not labels:
-        return "没有找到相关表情！"
+        return format_search_no_result(query)
     shown = labels[:limit]
-    text = format_keyword_lines(shown)
+    text = f"找到 {max(total, len(labels))} 个：\n{format_keyword_lines(shown)}"
     if total > limit:
-        text += f"\n（仅显示前 {limit} 个，共 {total} 个）"
+        text += f"\n（仅展示前 {limit} 个）"
+    text += "\n发「牛牛表情 关键词」制作"
     return text
 
 
@@ -150,24 +162,84 @@ def strip_avatar_tokens(texts: list[str]) -> list[str]:
     return out
 
 
+def suggest_keyword_labels(
+    infos: list[dict[str, Any]],
+    query: str,
+    *,
+    limit: int = 3,
+) -> list[str]:
+    """按包含关系与共同字找相近模板关键词，失败时给用户下一步提示。"""
+    target = "".join(str(query or "").split()).lower()
+    if not target:
+        return []
+    target_chars = set(target)
+    scored: list[tuple[int, str]] = []
+    seen: set[str] = set()
+    for info in infos:
+        keywords = [str(item).strip() for item in (info.get("keywords") or []) if str(item).strip()]
+        if not keywords:
+            continue
+        best = 0
+        for keyword in keywords:
+            lowered = keyword.lower()
+            if not lowered:
+                continue
+            if lowered in target:
+                score = 1000 + len(lowered) * 10 - abs(len(target) - len(lowered))
+            elif target in lowered:
+                score = 900 + len(target) * 10 - (len(lowered) - len(target))
+            else:
+                shared = len(set(lowered) & target_chars)
+                score = shared * 10
+                if shared >= 2 and shared * 4 >= len(lowered) * 3:
+                    score += 20
+            best = max(best, score)
+        label = keywords[0]
+        if best >= 30 and label not in seen:
+            seen.add(label)
+            scored.append((best, label))
+    scored.sort(key=lambda item: (-item[0], len(item[1]), item[1]))
+    return [label for _score, label in scored[:limit]]
+
+
 _INTENT_NOISE_PHRASES = (
     "牛牛表情推荐",
     "牛牛表情搜索",
     "牛牛表情列表",
+    "牛牛表情包",
     "牛牛表情",
+    "表情包制作",
     "表情包",
     "表情模板",
 )
-_INTENT_NOISE_TOKENS = frozenset({"牛牛", "表情", "模板", "推荐", "搜索", "制作", "自己"})
+_INTENT_NOISE_TOKENS = frozenset({
+    "牛牛",
+    "表情",
+    "模板",
+    "推荐",
+    "搜索",
+    "制作",
+    "自己",
+    "关键词",
+})
+_EDGE_PUNCTUATION = "+＋,，、。.;；:：!！?？~～…\"'“”‘’()（）[]【】<>《》"
+
+
+def strip_edge_punctuation(token: str) -> str:
+    return str(token or "").strip(_EDGE_PUNCTUATION).strip()
 
 
 def sanitize_intent_query(query: str) -> str:
-    """清洗推荐/搜索意图：去掉「自己」与口令噪声，保留真正关键词。"""
-    text = str(query or "").strip()
+    """清洗推荐/搜索意图：去掉口令噪声、分隔符与占位词，保留真正关键词。"""
+    text = str(query or "").strip().replace("＋", "+")
     if not text:
         return ""
     for phrase in _INTENT_NOISE_PHRASES:
         text = text.replace(phrase, " ")
-    text = text.replace("自己", " ")
-    tokens = [tok for tok in text.split() if tok and tok not in _INTENT_NOISE_TOKENS]
+    text = text.replace("自己", " ").replace("+", " ")
+    tokens = [
+        cleaned
+        for tok in text.split()
+        if (cleaned := strip_edge_punctuation(tok)) and cleaned not in _INTENT_NOISE_TOKENS
+    ]
     return " ".join(tokens).strip()

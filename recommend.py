@@ -6,22 +6,22 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 try:
-    from .handlers_format import infos_by_key, keyword_label
+    from .handlers_format import infos_by_key, keyword_label, primary_keyword
     from .recommend_ai import (
         candidate_brief,
         request_recommend_pick,
         resolve_ai_credentials_chain,
     )
-    from .replies import format_param_range
+    from .replies import format_params_mismatch, format_recommend_no_match, short_query
     from .resolve import count_params_ok
 except ImportError:  # pragma: no cover
-    from handlers_format import infos_by_key, keyword_label
+    from handlers_format import infos_by_key, keyword_label, primary_keyword
     from recommend_ai import (
         candidate_brief,
         request_recommend_pick,
         resolve_ai_credentials_chain,
     )
-    from replies import format_param_range
+    from replies import format_params_mismatch, format_recommend_no_match, short_query
     from resolve import count_params_ok
 
 if TYPE_CHECKING:
@@ -76,19 +76,35 @@ def rank_candidate_keys(
     return ordered[: max(1, top_k)]
 
 
-def format_candidate_fallback(candidates: list[dict[str, Any]], *, limit: int = 8) -> str:
+def format_candidate_fallback(
+    candidates: list[dict[str, Any]],
+    *,
+    query: str = "",
+    limit: int = 5,
+) -> str:
     if not candidates:
-        return "没有找到合适的表情！可换说法，或发送「牛牛表情搜索 + 关键词」查找。"
+        return format_recommend_no_match(query)
     lines: list[str] = []
     for brief in candidates[:limit]:
         key = str(brief.get("key") or "")
         kws = brief.get("keywords") or []
-        label = " / ".join(str(item) for item in kws[:3]) if kws else key
+        label = " / ".join(str(item) for item in kws[:2]) if kws else key
         need_img = int(brief.get("min_images", 0))
         need_txt = int(brief.get("min_texts", 0))
-        lines.append(f"{label}（需要图片 {need_img}，需要文字 {need_txt}）")
+        needs: list[str] = []
+        if need_img:
+            needs.append(f"需 {need_img} 张图")
+        if need_txt:
+            needs.append(f"需 {need_txt} 段字")
+        suffix = f"（{'、'.join(needs)}）" if needs else ""
+        lines.append(f"{label}{suffix}")
     body = "\n".join(f"{i}. {line}" for i, line in enumerate(lines, start=1))
-    return f"AI 暂不可用，相近表情：\n{body}\n发送「牛牛表情 + 关键词」制作，或「牛牛表情详情 + 关键词」查看参数。"
+    name = short_query(query)
+    header = f"没找到和「{name}」特别搭的，相近的有：" if name else "没找到特别搭的，相近的有："
+    first_keywords = candidates[0].get("keywords") or []
+    first_label = str(first_keywords[0]).strip() if first_keywords else str(candidates[0].get("key") or "")
+    example = f"发「牛牛表情 {first_label}」制作" if first_label else "发「牛牛表情 关键词」制作"
+    return f"{header}\n{body}\n{example}，或换个说法再推荐。"
 
 
 def format_missing_materials(
@@ -98,27 +114,17 @@ def format_missing_materials(
     n_texts: int,
     reason: str = "",
 ) -> str:
+    key = str(info.get("key") or "")
+    label = keyword_label(info, fallback_key=key)
+    command_label = primary_keyword(info, fallback_key=key)
     params = info.get("params") or {}
-    min_images = int(params.get("min_images", 0))
-    max_images = int(params.get("max_images", 999))
-    min_texts = int(params.get("min_texts", 0))
-    max_texts = int(params.get("max_texts", 999))
-    label = keyword_label(info, fallback_key=str(info.get("key") or ""))
-    header = f"推荐表情：{label}"
-    if reason:
-        header += f"（{reason}）"
-    lines: list[str] = [header]
-    if not (min_images <= n_images <= max_images):
-        lines.append(f"图片数量不符，应为 {format_param_range(min_images, max_images)}，实际传入 {n_images}")
-    if not (min_texts <= n_texts <= max_texts):
-        lines.append(f"文字数量不符，应为 {format_param_range(min_texts, max_texts)}，实际传入 {n_texts}")
-    if len(lines) == 1:
-        lines.append("材料已够，可直接发送「牛牛表情 + 关键词」制作。")
-    elif max_images == 0:
-        lines.append("本模板只要文字：@某人 /「自己」会取昵称作文案；请用空格把文字分成多段。")
-    else:
-        lines.append("附图、@某人 或「自己」会作为图片；文字请用空格分成多段。")
-    return "\n".join(lines)
+    gap = format_params_mismatch(
+        params if isinstance(params, dict) else {},
+        n_images=n_images,
+        n_texts=n_texts,
+        label=command_label,
+    )
+    return f"推荐「{label}」\n{gap}"
 
 
 async def load_candidate_briefs(
@@ -203,7 +209,7 @@ async def plan_recommend(
             reason=pick.reason,
             candidates=candidates,
             used_ai=True,
-            fallback_list=False,
+            fallback_list=bool(candidates),
         )
 
     info = await client.info(pick.key)

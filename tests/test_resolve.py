@@ -40,6 +40,15 @@ def test_split_make_args_extra_whitespace():
     assert texts == ["你好", "世界"]
 
 
+def test_split_make_args_treats_plus_as_separator():
+    keyword, texts = split_make_args("＋白羽鸡＋自己")
+    assert keyword == "白羽鸡"
+    assert texts == ["自己"]
+    keyword, texts = split_make_args("摸+你好")
+    assert keyword == "摸"
+    assert texts == ["你好"]
+
+
 def test_pick_template_key_exact_keyword():
     infos = {
         "petpet": {"key": "petpet", "keywords": ["摸", "摸摸"]},

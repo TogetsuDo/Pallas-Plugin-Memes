@@ -107,10 +107,33 @@ def test_build_recommend_prompt_marks_avatar_as_usable_image_and_nickname():
 
 def test_format_candidate_fallback():
     text = format_candidate_fallback(
-        [{"key": "petpet", "keywords": ["摸"], "min_images": 1, "min_texts": 0}]
+        [
+            {
+                "key": "petpet",
+                "keywords": ["摸", "摸摸"],
+                "min_images": 1,
+                "min_texts": 0,
+            },
+            {
+                "key": "raise_sign",
+                "keywords": ["举牌"],
+                "min_images": 0,
+                "min_texts": 1,
+            },
+        ],
+        query="摸头",
     )
-    assert "摸" in text
-    assert "AI 暂不可用" in text
+    assert "摸头" in text
+    assert "摸 / 摸摸（需 1 张图）" in text
+    assert "举牌（需 1 段字）" in text
+    assert "发「牛牛表情 摸」制作" in text
+    assert "AI 暂不可用" not in text
+
+
+def test_format_candidate_fallback_empty():
+    text = format_candidate_fallback([], query="奶蛙")
+    assert "奶蛙" in text
+    assert "牛牛表情列表" in text
 
 
 def test_format_missing_materials():
@@ -124,5 +147,6 @@ def test_format_missing_materials():
         n_texts=0,
         reason="双人击剑",
     )
-    assert "击剑" in text
-    assert "图片数量不符，应为 2，实际传入 1" in text
+    assert "推荐「击剑」" in text
+    assert "需要图片 2 张，现在有 1 张图" in text
+    assert "例：牛牛表情 击剑 @某人 @某人" in text

@@ -2,6 +2,20 @@
 
 本文件记录牛牛表情 memes 的版本变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.3.0] - 2026-12-15
+
+### Changed
+
+- 精简用法、搜索、推荐与参数不符提示：改为可直接照抄的示例句式，不再使用容易被当成输入的 `+` 占位写法。
+- 搜索 / 制作 / 推荐回显关键词；找不到模板时列出相近关键词，推荐无匹配时改列相近模板。
+- 参数不符时直接说明还缺几张图、几段字，并给出对应写法示例。
+- 表情列表图按「纯文字模板 / 需要图片」分区，补全双图例、数量与底部指令提示；优先展示中文关键词，纯英文标签靠后。
+- 表情列表改为 3 列大字版，每页 150 个拆分多页；多页通过合并转发发送，协议端不支持时回退普通图片消息。
+
+### Fixed
+
+- 兼容 `+` / 全角 `＋` 分隔、首尾标点、`牛牛表情包` 前缀与「关键词」占位词，减少照抄文档或随手输入导致的误判。
+
 ## [0.2.11] - 2026-09-08
 
 - 帮助菜单中的表情功能按查询与推荐、制作表情分组显示
@@ -132,7 +146,9 @@
 - 配置项：`meme_enabled`、`meme_api_base_url`、`meme_api_timeout`、`meme_cooldown_seconds`、`meme_params_mismatch`（silent / hint）。
 - 单元测试：`test_meme_client`、`test_resolve`、`test_handlers_parse`。
 
-[Unreleased]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.10...HEAD
+[Unreleased]: https://github.com/TogetsuDo/Pallas-Plugin-Memes/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/TogetsuDo/Pallas-Plugin-Memes/compare/v0.2.11...v0.3.0
+[0.2.11]: https://github.com/TogetsuDo/Pallas-Plugin-Memes/compare/v0.2.10...v0.2.11
 [0.2.10]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.9...v0.2.10
 [0.2.9]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.8...v0.2.9
 [0.2.8]: https://github.com/TogetsuDo/pallas-plugin-memes/compare/v0.2.7...v0.2.8

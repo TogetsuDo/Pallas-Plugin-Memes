@@ -27,17 +27,17 @@ __plugin_meta__ = PluginMetadata(
     description="对接 meme-generator-rs，制作各种沙雕表情包。",
     usage=join_usage(
         usage_line("牛牛表情列表 / 表情包制作", "查看表情列表"),
-        usage_line("牛牛表情搜索 + 关键词", "查找相关表情"),
-        usage_line("牛牛表情详情 + 关键词", "查看参数和预览"),
-        usage_line("牛牛表情推荐 + 意图", "AI 选型，材料够则直接出图"),
-        usage_line("牛牛表情 + 关键词 + 图片/文字", "制作表情；可用自己 / @某人取头像"),
+        usage_line("牛牛表情搜索 关键词", "查找相关表情"),
+        usage_line("牛牛表情详情 关键词", "查看参数和预览"),
+        usage_line("牛牛表情推荐 想要的画面", "选模板，材料够则直接出图"),
+        usage_line("牛牛表情 关键词 图片/文字", "制作表情；可用自己 / @某人取头像"),
     ),
     type="application",
     homepage=PLUGIN_HOMEPAGE,
     supported_adapters={"~onebot.v11"},
     extra={
         "help_tag": "fun",
-        "version": "0.2.11",
+        "version": "0.3.0",
         "menu_template": PLUGIN_MENU_TEMPLATE,
         "command_permissions": command_perm_list(
             command_perm_row(f"{PLUGIN_ID}.list", "牛牛表情列表", "everyone"),
@@ -103,7 +103,8 @@ __plugin_meta__ = PluginMetadata(
                 description=(
                     "按用户意图推荐并制作表情包，材料够会直接出图。"
                     "用户说做个…、来个…、做成表情、meme、恶搞图时必须用本工具；"
-                    "用户只是问有没有/有哪些模板时不要用，改用搜索或列表。"
+                    "用户只是问有没有/有哪些模板时不要用，改用搜索或列表；"
+                    "只是讨论表情、问表情来源/含义/看图内容时也不要调用。"
                     "intent 只写意图关键词；需要头像时由系统附带，不要把「自己」写进 intent。"
                 ),
                 parameters={
@@ -141,16 +142,18 @@ __plugin_meta__ = PluginMetadata(
                     {
                         "title": "怎么做表情",
                         "content": (
-                            "发送「牛牛表情 + 关键词 + 图片/文字」制作表情；"
-                            "可使用「自己」「@某人」获取头像作为图片，也可附图或回复带图。"
-                            "不确定用哪个时发送「牛牛表情推荐 + 意图」，材料够会直接出图。"
+                            "发送「牛牛表情 关键词」制作表情，例：牛牛表情 摸 @某人；"
+                            "可使用「自己」「@某人」取头像，也可附图或回复带图；"
+                            "纯文字模板（如举牌）会取昵称当文字。"
+                            "不确定模板时发送「牛牛表情推荐 想要的画面」，材料够会直接出图。"
                         ),
                         "keywords": "表情,meme,做表情,表情包,牛牛表情",
                     },
                     {
                         "title": "AI 推荐与工具",
                         "content": (
-                            "闲聊里想做表情可调用 memes.recommend，并带上 intent；"
+                            "只有用户明确要做或推荐表情时才调用 memes.recommend，并带上 intent；"
+                            "只是讨论表情、问来源/含义/看图内容时不要调用。"
                             "需要头像时请让用户在「牛牛表情推荐」口令消息里附图或 @，"
                             "工具派发目前不附带原消息图片。"
                         ),
@@ -175,7 +178,7 @@ __plugin_meta__ = PluginMetadata(
                 "group": "查询与推荐",
                 "trigger_method": "on_command",
                 "trigger_scene": SCENE_BOTH,
-                "trigger_condition": "牛牛表情搜索 + 关键词",
+                "trigger_condition": "牛牛表情搜索 关键词",
                 "command_permission": f"{PLUGIN_ID}.search",
                 "brief_des": "查找相关表情",
                 "detail_des": "按关键词或标签模糊搜索。",
@@ -185,7 +188,7 @@ __plugin_meta__ = PluginMetadata(
                 "group": "查询与推荐",
                 "trigger_method": "on_command",
                 "trigger_scene": SCENE_BOTH,
-                "trigger_condition": "牛牛表情详情 + 关键词",
+                "trigger_condition": "牛牛表情详情 关键词",
                 "command_permission": f"{PLUGIN_ID}.info",
                 "brief_des": "查看参数和预览",
                 "detail_des": "显示需要图片/文字数目，并尽量附预览图。",
@@ -195,20 +198,20 @@ __plugin_meta__ = PluginMetadata(
                 "group": "查询与推荐",
                 "trigger_method": "on_command",
                 "trigger_scene": SCENE_BOTH,
-                "trigger_condition": "牛牛表情推荐 + 意图",
+                "trigger_condition": "牛牛表情推荐 意图",
                 "command_permission": f"{PLUGIN_ID}.recommend",
-                "brief_des": "AI 选型并尽量出图",
-                "detail_des": "沿用 AI Provider；材料不够时提示图片/文字数量差额。",
+                "brief_des": "选模板并尽量出图",
+                "detail_des": "按描述选模板；材料不够时提示还缺什么。",
             },
             {
                 "func": "制作表情",
                 "group": "制作表情",
                 "trigger_method": "on_command",
                 "trigger_scene": SCENE_BOTH,
-                "trigger_condition": "牛牛表情 + 关键词 + 图片/文字",
+                "trigger_condition": "牛牛表情 关键词 图片/文字",
                 "command_permission": f"{PLUGIN_ID}.make",
                 "brief_des": "制作表情包",
-                "detail_des": "支持文字、发图、回复带图；「自己」「@某人」取头像作为图片。",
+                "detail_des": "支持文字、图片、回复带图；「自己」「@某人」取头像，纯文字模板取昵称。",
             },
         ],
         "reload_policy": "metadata",

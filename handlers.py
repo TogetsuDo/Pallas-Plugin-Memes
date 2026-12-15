@@ -23,8 +23,9 @@ try:
         sanitize_intent_query,
         split_image_sources,
         strip_avatar_tokens,
+        suggest_keyword_labels,
     )
-    from .list_render import render_infos_catalog
+    from .list_render import build_forward_nodes, render_infos_catalog_pages
     from .meme_client import MemeClient, MemeClientError
     from .recommend import (
         format_candidate_fallback,
@@ -55,8 +56,9 @@ except ImportError:  # pragma: no cover - flat pytest via conftest sys.path
         sanitize_intent_query,
         split_image_sources,
         strip_avatar_tokens,
+        suggest_keyword_labels,
     )
-    from list_render import render_infos_catalog
+    from list_render import build_forward_nodes, render_infos_catalog_pages
     from meme_client import MemeClient, MemeClientError
     from recommend import (
         format_candidate_fallback,
@@ -97,11 +99,21 @@ def require_client() -> MemeClient | str:
     return MemeClient(base, timeout=float(cfg.meme_api_timeout))
 
 
-def command_remainder(context: PluginHandlerContext, command: str) -> str:
+def command_remainder(context: PluginHandlerContext, *commands: str) -> str:
     text = context.plain_text.strip()
-    if text.startswith(command):
-        return text[len(command) :].strip()
+    for command in sorted((item for item in commands if item), key=len, reverse=True):
+        if text.startswith(command):
+            return text[len(command) :].strip()
     return text.strip()
+
+
+async def unknown_template_reply(client: MemeClient, query: str) -> str:
+    suggestions: list[str] = []
+    try:
+        suggestions = suggest_keyword_labels(await client.infos(), query)
+    except (MemeClientError, httpx.HTTPError):
+        suggestions = []
+    return replies.format_unknown_template(query, suggestions=suggestions)
 
 
 async def finish_backend_error(context: PluginHandlerContext, action: str, err: Exception) -> None:
@@ -133,6 +145,33 @@ async def collect_make_materials(
     return image_urls, image_bytes, out_texts, dropped_images, subject_ids
 
 
+async def send_list_forward(context: PluginHandlerContext, pages: list[bytes]) -> bool:
+    if len(pages) <= 1:
+        return False
+    messages = build_forward_nodes(context.bot.self_id, pages)
+    try:
+        if context.group_id is not None:
+            await context.bot.call_api(
+                "send_group_forward_msg",
+                group_id=int(context.group_id),
+                messages=messages,
+            )
+        else:
+            await context.bot.call_api(
+                "send_private_forward_msg",
+                user_id=int(context.user_id),
+                messages=messages,
+            )
+        return True
+    except Exception as err:
+        logger.warning(
+            "Bot [{}] failed to forward meme list pages, falling back to images: [{}]",
+            context.bot.self_id,
+            err,
+        )
+        return False
+
+
 async def handle_list(context: PluginHandlerContext) -> None:
     client_or_msg = require_client()
     if isinstance(client_or_msg, str):
@@ -147,11 +186,17 @@ async def handle_list(context: PluginHandlerContext) -> None:
         await finish_backend_error(context, "meme list HTTP error", err)
         return
 
-    image = render_infos_catalog(infos)
-    if image:
-        await context.finish(MessageSegment.image(image))
+    pages = render_infos_catalog_pages(infos)
+    if not pages:
+        await context.finish(format_infos_list_text(infos))
         return
-    await context.finish(format_infos_list_text(infos))
+    if len(pages) == 1:
+        await context.finish(MessageSegment.image(pages[0]))
+        return
+    if await send_list_forward(context, pages):
+        await context.finish()
+        return
+    await context.finish(Message([MessageSegment.image(page) for page in pages]))
 
 
 async def handle_search(context: PluginHandlerContext) -> None:
@@ -173,7 +218,7 @@ async def handle_search(context: PluginHandlerContext) -> None:
         await finish_backend_error(context, "meme search HTTP error", err)
         return
     labels = labels_for_keys(keys, infos_by_key(infos))
-    await context.finish(format_search_labels(labels, total=len(keys)))
+    await context.finish(format_search_labels(labels, total=len(keys), query=query))
 
 
 async def handle_info(context: PluginHandlerContext) -> None:
@@ -194,7 +239,7 @@ async def handle_info(context: PluginHandlerContext) -> None:
         await finish_backend_error(context, "meme info HTTP error", err)
         return
     if key is None:
-        await context.finish(replies.UNKNOWN_TEMPLATE)
+        await context.finish(await unknown_template_reply(client_or_msg, query))
         return
     try:
         info = await client_or_msg.info(key)
@@ -259,10 +304,10 @@ async def handle_recommend(context: PluginHandlerContext) -> None:
         return
 
     if plan.fallback_list:
-        await context.finish(format_candidate_fallback(plan.candidates))
+        await context.finish(format_candidate_fallback(plan.candidates, query=query))
         return
     if not plan.key or not isinstance(plan.info, dict):
-        await context.finish(plan.reason or replies.RECOMMEND_NO_MATCH)
+        await context.finish(replies.format_recommend_no_match(query))
         return
 
     params = plan.info.get("params") or {}
@@ -316,7 +361,7 @@ async def handle_recommend(context: PluginHandlerContext) -> None:
 
 
 async def handle_make(context: PluginHandlerContext) -> None:
-    keyword, texts = split_make_args(command_remainder(context, "牛牛表情"))
+    keyword, texts = split_make_args(command_remainder(context, "牛牛表情包", "牛牛表情"))
     keyword = sanitize_intent_query(keyword)
     if not keyword:
         await context.finish(replies.USAGE_MAKE)
@@ -338,7 +383,7 @@ async def handle_make(context: PluginHandlerContext) -> None:
         await finish_backend_error(context, "meme make HTTP error", err)
         return
     if key is None:
-        await context.finish(replies.UNKNOWN_TEMPLATE)
+        await context.finish(await unknown_template_reply(client_or_msg, keyword))
         return
 
     try:
@@ -367,7 +412,7 @@ async def handle_make(context: PluginHandlerContext) -> None:
         force_hint = dropped_images > 0 and min_images > 0 and n_images == 0
         if get_config().meme_params_mismatch == "silent" and not force_hint:
             return
-        await context.finish(format_params_mismatch(params, n_images=n_images, n_texts=len(texts)))
+        await context.finish(format_params_mismatch(params, n_images=n_images, n_texts=len(texts), label=keyword))
         return
 
     try:

@@ -24,7 +24,8 @@ DEFAULT_MAX_COUNT = 999
 
 
 def split_make_args(plain: str) -> tuple[str, list[str]]:
-    parts = plain.split()
+    normalized = str(plain or "").replace("＋", " ").replace("+", " ")
+    parts = normalized.split()
     if not parts:
         return "", []
     return parts[0], parts[1:]
